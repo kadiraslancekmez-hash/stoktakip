@@ -131,6 +131,7 @@ tr.tik{cursor:pointer}tr.tik:hover td{background:var(--pri2)}
    <div><label for="sAd">Ürün ismi</label><input id="sAd" required></div>
    <div><label for="sAlis">Alış fiyatı (₺)</label><input id="sAlis" type="number" inputmode="decimal" step="0.01" min="0" required></div>
    <div><label for="sSatis">Satış fiyatı (₺)</label><input id="sSatis" type="number" inputmode="decimal" step="0.01" min="0" required></div>
+   <div><label for="sMiktar" id="sMiktarLbl">Başlangıç stok miktarı (adet)</label><input id="sMiktar" type="number" inputmode="numeric" step="1" min="0" value="0"><div id="sMiktarBilgi" style="font-size:13px;color:var(--mut);margin-top:4px"></div></div>
    <div class="row" style="grid-column:1/-1;margin:0"><button class="b">Kaydet</button><button type="button" class="g" id="sIptal">Temizle</button></div>
   </form>
   <div class="msg" id="sMsg"></div>
@@ -343,7 +344,8 @@ const urunKey=r=>r.stok_id!=null?'id:'+r.stok_id:(r.barkod||('ad:'+r.ad));
 const kodGoster=r=>r.barkod?esc(r.barkod):(r.stok_id!=null?esc(skod(r.stok_id)):'');
 const kodHucre=id=>`<span style="font-family:ui-monospace,Consolas,monospace;font-size:13px">${esc(skod(id))}</span>`;
 
-function render(){
+function render(){try{renderIc()}catch(e){console.error('render hatası',e);msg('tMsg','Sayfa çizilirken bir hata oluştu: '+(e.message||e),false)}try{filtreDoldur()}catch(e){console.error(e)}}
+function renderIc(){
  const top=D.stok.reduce((a,s)=>a+s.miktar,0),deger=D.stok.reduce((a,s)=>a+s.miktar*s.alis,0);
  $('stats').innerHTML=[['Ürün çeşidi',D.stok.length],['Toplam stok adedi',top],['Stok değeri (alış)',tl(deger)],['Cari sayısı',D.cari.length]].map(([a,b])=>`<div class="stat"><span>${a}</span><b>${esc(b)}</b></div>`).join('')+'<div class="stat"><span>Bugünkü satış</span><b id="gunSatis">…</b></div>';
  sb.from('satis').select('toplam').eq('tarih',bugun()).then(({data})=>{if($('gunSatis'))$('gunSatis').textContent=tl((data||[]).reduce((a,s)=>a+Number(s.toplam),0))});
@@ -396,16 +398,26 @@ $('gOnce').onclick=()=>{if(G.sayfa>0){G.sayfa--;gecmisYukle()}};
 $('gSonra').onclick=()=>{if((G.sayfa+1)*G_SAYFA<G.top){G.sayfa++;gecmisYukle()}};
 
 /* ---- Stok kartları ---- */
-function stokTemizle(){$('stokForm').reset();$('sId').value='';$('stokBaslik').textContent='Yeni stok kartı'}
+function stokTemizle(){$('stokForm').reset();$('sId').value='';$('stokBaslik').textContent='Yeni stok kartı';$('sMiktarLbl').textContent='Başlangıç stok miktarı (adet)';$('sMiktar').min='0';$('sMiktar').value='0';$('sMiktarBilgi').textContent='Alış faturası olmadan stok girmek için.'}
+function miktarBilgi(){const id=$('sId').value;if(!id)return;const s=D.stok.find(x=>String(x.id)===id);if(!s)return;const d=Math.trunc(+$('sMiktar').value||0);
+ $('sMiktarBilgi').textContent=`Mevcut stok: ${s.miktar} adet`+(d?` → kaydedince ${s.miktar+d} adet olacak`:'')+'. Düşmek için eksi değer girin.';
+ $('sMiktarBilgi').style.color=s.miktar+d<0?'var(--err)':'var(--mut)'}
+$('sMiktar').addEventListener('input',miktarBilgi);
 $('sIptal').onclick=stokTemizle;
 $('stokForm').onsubmit=async e=>{e.preventDefault();
  const id=$('sId').value,v={barkod:$('sBarkod').value.trim()||null,ad:$('sAd').value.trim(),alis:+$('sAlis').value,satis:+$('sSatis').value};
  if(D.stok.some(x=>String(x.id)!==id&&kucuk(x.ad)===kucuk(v.ad)&&(!v.barkod||!x.barkod)))return msg('sMsg','Bu isimde bir ürün zaten var. Barkodsuz ürünler adla bulunduğu için isimleri farklı olmalı.',false);
- mesgul(true);const{error}=id?await sb.from('stok').update(v).eq('id',id):await sb.from('stok').insert(v);mesgul(false);
+ const mk=Math.trunc(+$('sMiktar').value||0);
+ if(!id&&mk<0)return msg('sMsg','Başlangıç miktarı eksi olamaz.',false);
+ if(id){const s0=D.stok.find(x=>String(x.id)===id);if(s0&&s0.miktar+mk<0)return msg('sMsg',`Stok eksiye düşemez: mevcut ${s0.miktar} adet.`,false)}
+ mesgul(true);
+ const{error}=id?await sb.from('stok').update(v).eq('id',id):await sb.from('stok').insert({...v,miktar:Math.max(0,mk)});
+ let ek=null;if(!error&&id&&mk){const r=await sb.rpc('stok_ekle',{p_stok_id:+id,p_miktar:mk});if(r.error){mesgul(false);await yukle();return msg('sMsg','Kart güncellendi ama stok eklenemedi: '+hata(r.error),false)}ek=r.data}
+ mesgul(false);
  if(error)return msg('sMsg',hata(error),false);
- msg('sMsg',id?'Stok kartı güncellendi.':'Stok kartı oluşturuldu.');stokTemizle();yukle()};
+ msg('sMsg',id?('Stok kartı güncellendi.'+(mk?` Stok ${mk>0?'+'+mk:mk} adet → yeni stok ${ek} adet.`:'')):('Stok kartı oluşturuldu'+(mk>0?`, stok ${mk} adet.`:'.')));stokTemizle();yukle()};
 $('stokList').onclick=async e=>{const ed=e.target.dataset.ed,del=e.target.dataset.del;
- if(ed){const s=D.stok.find(x=>String(x.id)===ed);$('sId').value=s.id;$('sBarkod').value=s.barkod||'';$('sAd').value=s.ad;$('sAlis').value=s.alis;$('sSatis').value=s.satis;$('stokBaslik').textContent='Stok kartını düzenle · '+skod(s.id);scrollTo(0,0)}
+ if(ed){const s=D.stok.find(x=>String(x.id)===ed);$('sId').value=s.id;$('sBarkod').value=s.barkod||'';$('sAd').value=s.ad;$('sAlis').value=s.alis;$('sSatis').value=s.satis;$('stokBaslik').textContent='Stok kartını düzenle · '+skod(s.id);$('sMiktarLbl').textContent='Stoğa ekle (adet)';$('sMiktar').removeAttribute('min');$('sMiktar').value='0';miktarBilgi();scrollTo(0,0)}
  if(del&&confirm('Bu stok kartı silinsin mi? (Geçmiş satış kayıtları korunur.)')){const{error}=await sb.from('stok').delete().eq('id',del);if(error)msg('sMsg',hata(error),false);yukle()}};
 $('sAra').oninput=render;
 
@@ -525,9 +537,10 @@ $('rMus').onchange=()=>raporYukle();
 async function aralikCek(t,sel,a,b,f){let out=[],i=0;for(;;){let q=sb.from(t).select(sel).gte('tarih',a).lte('tarih',b);if(f)q=f(q);const{data,error}=await q.order('id').range(i,i+999);if(error)throw error;out.push(...data);if(data.length<1000)break;i+=1000}return out}
 async function tedarikciCek(){const{data,error}=await sb.from('alis_fatura').select('tedarikci').limit(10000);if(error)throw error;R.tedarikciler=[...new Set((data||[]).map(x=>(x.tedarikci||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'))}
 function urunFiltreDoldur(){const sel=$('rUrunF'),v=sel.value;
- sel.innerHTML='<option value="">Tüm ürünler</option>'+D.stok.map(s=>`<option value="id:${s.id}">${esc(s.ad)} · ${skod(s.id)}${s.barkod?' · '+esc(s.barkod):''}</option>`).join('');
+ sel.innerHTML='<option value="">Tüm ürünler</option>'+(D.stok||[]).map(s=>`<option value="id:${s.id}">${esc(s.ad)} · ${skod(s.id)}${s.barkod?' · '+esc(s.barkod):''}</option>`).join('');
  sel.value=[...sel.options].some(o=>o.value===v)?v:''}
 $('rUrunF').onchange=()=>raporYukle();
+['focus','mousedown','touchstart'].forEach(ev=>$('rUrunF').addEventListener(ev,()=>{if($('rUrunF').options.length<=1)urunFiltreDoldur()}));
 function filtreDoldur(){urunFiltreDoldur();const sel=$('rMus'),v=sel.value;
  if(alisMi()){$('rMusLbl').textContent='Tedarikçi';const tl2=[...new Set([...(R.tedarikciler||[]),...D.tedarikci.map(d=>d.ad)])].sort((a,b)=>a.localeCompare(b,'tr'));sel.innerHTML='<option value="">Tüm tedarikçiler</option>'+tl2.map(t=>`<option value="t:${esc(t)}">${esc(t)}</option>`).join('')}
  else{$('rMusLbl').textContent='Müşteri';sel.innerHTML='<option value="">Tüm müşteriler</option><option value="p">Perakende müşteri</option>'+D.cari.map(c=>`<option value="${c.id}">${esc(c.ad+' '+c.soyad)}</option>`).join('')}
@@ -548,6 +561,7 @@ function musKartCiz(mv){const k=$('rMusKart');
 
 async function raporYukle(){
  if(!$('rBas').value)donemDoldur();
+ try{if($('rUrunF').options.length<=1)urunFiltreDoldur()}catch(e){}
  const a=$('rBas').value,b=$('rBit').value;
  if(!a||!b||a>b)return msg('rMsg','Geçerli bir tarih aralığı seçin.',false);
  const alis=alisMi();
@@ -647,7 +661,7 @@ $('yedekAl').onclick=async()=>{
   const b=new Blob([JSON.stringify(v,null,1)],{type:'application/json'});const l=document.createElement('a');l.href=URL.createObjectURL(b);l.download='stok_yedek_'+bugun()+'.json';document.body.appendChild(l);l.click();l.remove();msg('yMsg','Yedek indirildi.')}
  catch(e){msg('yMsg',hata(e),false)}};
 
-$('aTarih').value=bugun();$('tTarih').value=bugun();
+$('aTarih').value=bugun();$('tTarih').value=bugun();stokTemizle();
 sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT')oturum()});
 oturum();
 })();
