@@ -177,7 +177,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
   </div>
   <div class="scroll" style="margin-top:14px"><table><thead><tr><th>Barkod</th><th>Ürün</th><th class="n">Miktar</th><th class="n">Birim</th><th class="n">Tutar</th><th></th></tr></thead><tbody id="tSatir"></tbody></table></div>
   <div class="tot" id="tTop">Toplam: 0,00 ₺</div>
-  <div class="row"><button class="b" id="tKaydet">Satışı tamamla ve A5 yazdır</button></div>
+  <div class="row"><button class="b" id="tKaydet">Satışı tamamla</button><button class="g" id="tYazdir" disabled style="min-height:44px">Fişi yazdır</button><span id="tSonFis" style="color:var(--mut);font-size:13px"></span></div>
   <div class="msg" id="tMsg"></div>
  </div>
 </section>
@@ -373,7 +373,9 @@ $('tKaydet').onclick=async()=>{
  const c=D.cari.find(x=>x.id===cid);
  const fis={id,tarih,cari_ad:c?c.ad+' '+c.soyad:'Perakende müşteri',cari_tc:c?.tc,cari_tel:c?.tel,cari_adres:c?.adres,satis_satir:sepet.t.map(r=>({...r}))};
  fis.toplam=fis.satis_satir.reduce((a,r)=>a+r.miktar*r.fiyat,0);
- sepet.t=[];msg('tMsg',`Satış #${id} kaydedildi, stok düşüldü.`);yukle();yazdir(fis)};
+ sepet.t=[];sonFis=fis;$('tYazdir').disabled=false;$('tSonFis').textContent=`Son fiş: #${id} · ${tl(fis.toplam)}`;msg('tMsg',`Satış #${id} kaydedildi, stok düşüldü. Fişi yazdırmak için “Fişi yazdır”a basın.`);yukle()};
+let sonFis=null;
+$('tYazdir').onclick=()=>{if(sonFis)yazdir(sonFis)};
 
 $('gSatis').onclick=e=>{const id=e.target.dataset.pr;if(id)yazdir(D.gecmis.find(s=>String(s.id)===id))};
 
