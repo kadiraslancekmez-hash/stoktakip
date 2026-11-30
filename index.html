@@ -60,10 +60,27 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .bars i{display:block;height:18px;background:var(--pri);border-radius:4px;min-width:2px}.bars b{text-align:right;font-weight:600;white-space:nowrap}
 .stat small{display:block;font-size:12px;color:var(--mut);margin-top:2px}.pos{color:var(--ok)}.neg{color:var(--err)}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.pager{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+.pager button{min-width:44px;font-size:18px;line-height:1}.pager span{font-size:14px;color:var(--mut);min-width:110px;text-align:center}
+.urunler{color:var(--mut);font-size:13px;max-width:320px}
+tr.tik{cursor:pointer}tr.tik:hover td{background:var(--pri2)}
+.mkart{display:none;border-left:4px solid var(--pri);border-radius:0;background:#fff;padding:12px 16px;margin-bottom:16px}
 .p-head{display:flex;justify-content:space-between;gap:10px;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:8px}
 .p-head h3{margin:0;font-size:15pt}.p-box{margin:6px 0 10px;font-size:10pt}
 .p-tot{text-align:right;font-size:13pt;font-weight:700;margin-top:8px}
 .p-foot{margin-top:28px;display:flex;justify-content:space-between;font-size:10pt}
+#rSatisTbl.tekmus .c-mus{display:none}
+@media(max-width:600px){
+ #rSatisTbl thead{display:none}
+ #rSatisTbl tr{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+ #rSatisTbl td{border:0;padding:1px 0;text-align:left}
+ #rSatisTbl .c-no{grid-area:1/1;font-weight:600}#rSatisTbl .c-no::before{content:"Fiş #"}
+ #rSatisTbl .c-tut{grid-area:1/2;text-align:right;font-weight:600}
+ #rSatisTbl .c-tarih{grid-area:2/1;color:var(--mut);font-size:13px}
+ #rSatisTbl .c-btn{grid-area:2/2/5/3;align-self:end;text-align:right}
+ #rSatisTbl .c-mus{grid-area:3/1}#rSatisTbl .c-urun{grid-area:4/1;max-width:none}
+ #rSatisTbl td[colspan]{grid-column:1/-1}
+}
 @media(max-width:600px){main{padding:10px}.card{padding:12px}table{font-size:13px}th,td{padding:6px}}
 </style>
 </head>
@@ -185,7 +202,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <section id="rapor">
  <div class="card">
   <div class="row" style="margin:0">
-   <div style="flex:1 1 160px"><label for="rDonem">Dönem</label><select id="rDonem"><option value="bugun">Bugün</option><option value="dun">Dün</option><option value="hafta">Bu hafta</option><option value="ay" selected>Bu ay</option><option value="gecenay">Geçen ay</option><option value="yil">Bu yıl</option><option value="ozel">Özel aralık</option></select></div>
+   <div style="flex:1 1 160px"><label for="rDonem">Dönem</label><select id="rDonem"><option value="bugun">Bugün</option><option value="dun">Dün</option><option value="hafta">Bu hafta</option><option value="ay" selected>Bu ay</option><option value="gecenay">Geçen ay</option><option value="yil">Bu yıl</option><option value="tum">Tüm zamanlar</option><option value="ozel">Özel aralık</option></select></div>
+   <div style="flex:1 1 200px"><label for="rMus">Müşteri</label><select id="rMus"><option value="">Tüm müşteriler</option></select></div>
    <div style="flex:1 1 140px"><label for="rBas">Başlangıç</label><input id="rBas" type="date"></div>
    <div style="flex:1 1 140px"><label for="rBit">Bitiş</label><input id="rBit" type="date"></div>
    <div style="flex:1 1 170px"><label for="rKdv">Fiyatlar (KDV %20)</label><select id="rKdv"><option value="dahil">KDV dahil</option><option value="haric">KDV hariç</option></select></div>
@@ -193,12 +211,17 @@ td.n,th.n{text-align:right;white-space:nowrap}
   </div>
   <div class="msg" id="rMsg"></div>
  </div>
+ <div class="mkart" id="rMusKart"></div>
  <div class="stats" id="rOzet"></div>
  <div class="card"><h2 id="rGrafikBaslik">Günlük satış</h2><div class="bars" id="rGrafik"></div></div>
  <div class="cols">
   <div class="card"><h2>En çok satan ürünler</h2><div class="scroll"><table><thead><tr><th>Ürün</th><th class="n">Adet</th><th class="n">Ciro</th><th class="n">KDV %20</th><th class="n">Brüt kâr</th></tr></thead><tbody id="rUrun"></tbody></table></div>
    <div class="row"><button class="g" id="rCsv">Ürün raporunu Excel'e aktar (.csv)</button></div></div>
-  <div class="card"><h2>Müşteriler</h2><div class="scroll"><table><thead><tr><th>Müşteri</th><th class="n">Fiş</th><th class="n">Ciro</th></tr></thead><tbody id="rMusteri"></tbody></table></div></div>
+  <div class="card"><h2>Müşteriler</h2><p style="margin:-8px 0 8px;color:var(--mut);font-size:13px">Satıra tıklayınca rapor o müşteriye göre süzülür.</p><div class="scroll"><table><thead><tr><th>Müşteri</th><th class="n">Fiş</th><th class="n">Ciro</th></tr></thead><tbody id="rMusteri"></tbody></table></div></div>
+ </div>
+ <div class="card"><h2 id="rSatisBaslik">Satışlar</h2>
+  <div class="scroll"><table id="rSatisTbl"><thead><tr><th>Fiş no</th><th>Tarih</th><th class="c-mus">Müşteri</th><th>Ürünler</th><th class="n">Tutar</th><th></th></tr></thead><tbody id="rSatis"></tbody></table></div>
+  <div class="pager"><button class="g" id="rOnce" aria-label="Daha yeni satışlar">‹</button><span id="rSayfa"></span><button class="g" id="rSonra" aria-label="Daha eski satışlar">›</button></div>
  </div>
  <p id="rNot" style="color:var(--mut);font-size:13px"></p>
 </section>
@@ -291,6 +314,7 @@ function render(){
  const cq=$('cAra').value.trim().toLowerCase();
  const cl=D.cari.filter(c=>!cq||(c.ad+' '+c.soyad+' '+(c.tc||'')+' '+(c.tel||'')+' '+(c.notlar||'')).toLowerCase().includes(cq));
  $('cariList').innerHTML=cl.length?cl.map(c=>`<tr><td>${esc(c.ad+' '+c.soyad)}</td><td>${esc(c.tc)}</td><td>${esc(c.tel)}</td><td>${esc(c.adres)}</td><td style="max-width:220px;white-space:pre-wrap">${esc(c.notlar)}</td><td class="n"><button class="g" data-ed="${c.id}">Düzenle</button> <button class="d" data-del="${c.id}">Sil</button></td></tr>`).join(''):'<tr><td colspan="6" style="color:var(--mut)">Kayıt yok.</td></tr>';
+ musSecDoldur();
  $('urunDl').innerHTML=D.stok.map(s=>`<option value="${esc(s.barkod)}">${esc(s.ad)}</option>`).join('');
  const sec=$('tCari').value;
  $('tCari').innerHTML='<option value="">Perakende müşteri</option>'+D.cari.map(c=>`<option value="${c.id}">${esc(c.ad+' '+c.soyad)}</option>`).join('');
@@ -397,12 +421,13 @@ function aralik(p){const n=new Date();let a=new Date(n),b=new Date(n);
  else if(p==='ay')a=new Date(n.getFullYear(),n.getMonth(),1);
  else if(p==='gecenay'){a=new Date(n.getFullYear(),n.getMonth()-1,1);b=new Date(n.getFullYear(),n.getMonth(),0)}
  else if(p==='yil')a=new Date(n.getFullYear(),0,1);
+ else if(p==='tum')a=new Date(2000,0,1);
  return[gunStr(a),gunStr(b)]}
 function donemDoldur(){const p=$('rDonem').value;if(p==='ozel')return;const[a,b]=aralik(p);$('rBas').value=a;$('rBit').value=b}
 $('rDonem').onchange=()=>{donemDoldur();if($('rDonem').value!=='ozel')raporYukle()};
 ['rBas','rBit'].forEach(id=>$(id).addEventListener('change',()=>$('rDonem').value='ozel'));
 $('rGoster').onclick=()=>raporYukle();
-async function aralikCek(t,sel,a,b){let out=[],i=0;for(;;){const{data,error}=await sb.from(t).select(sel).gte('tarih',a).lte('tarih',b).order('id').range(i,i+999);if(error)throw error;out.push(...data);if(data.length<1000)break;i+=1000}return out}
+async function aralikCek(t,sel,a,b,f){let out=[],i=0;for(;;){let q=sb.from(t).select(sel).gte('tarih',a).lte('tarih',b);if(f)q=f(q);const{data,error}=await q.order('id').range(i,i+999);if(error)throw error;out.push(...data);if(data.length<1000)break;i+=1000}return out}
 let R={urun:[]};
 const KDV=0.20;
 try{const k=localStorage.getItem('kdvMod');if(k)$('rKdv').value=k}catch(e){}
@@ -414,13 +439,16 @@ async function raporYukle(){
  if(!a||!b||a>b)return msg('rMsg','Geçerli bir tarih aralığı seçin.',false);
  $('rOzet').innerHTML='<div class="stat"><span>Yükleniyor…</span><b>…</b></div>';
  let sat,ali;
- try{[sat,ali]=await Promise.all([aralikCek('satis','id,tarih,cari_ad,toplam,satis_satir(barkod,ad,miktar,fiyat,maliyet)',a,b),aralikCek('alis_fatura','id,toplam',a,b)])}
+ const mv=$('rMus').value;
+ const musF=mv===''?null:mv==='p'?q=>q.is('cari_id',null):q=>q.eq('cari_id',+mv);
+ musKartCiz(mv);
+ try{[sat,ali]=await Promise.all([aralikCek('satis','id,tarih,cari_id,cari_ad,cari_tc,cari_tel,cari_adres,toplam,satis_satir(barkod,ad,miktar,fiyat,maliyet)',a,b,musF),mv?Promise.resolve([]):aralikCek('alis_fatura','id,toplam',a,b)])}
  catch(e){$('rOzet').innerHTML='';return msg('rMsg','Rapor alınamadı: '+hata(e),false)}
  const alisFiyat={};D.stok.forEach(s=>alisFiyat[s.barkod]=s.alis);
  let ciro=0,adet=0,maliyet=0,eksik=0;const gun={},urun={},mus={};
  for(const x of sat){const t=Number(x.toplam);ciro+=t;
   const ay=(a.slice(0,7)!==b.slice(0,7)&&(new Date(b)-new Date(a))/864e5>62);const k=ay?x.tarih.slice(0,7):x.tarih;gun[k]=(gun[k]||0)+t;
-  const m=mus[x.cari_ad]||(mus[x.cari_ad]={ad:x.cari_ad,fis:0,ciro:0});m.fis++;m.ciro+=t;
+  const mk=x.cari_id==null?'p':String(x.cari_id);const m=mus[mk]||(mus[mk]={k:mk,ad:x.cari_ad,fis:0,ciro:0});m.fis++;m.ciro+=t;
   for(const r of x.satis_satir||[]){const q=Number(r.miktar),f=Number(r.fiyat);let c=r.maliyet;
    if(c==null){c=alisFiyat[r.barkod];eksik++}c=Number(c)||0;
    adet+=q;maliyet+=q*c;
@@ -428,16 +456,37 @@ async function raporYukle(){
  const kar=ciro-maliyet,marj=ciro?kar/ciro*100:0,alisTop=ali.reduce((s,x)=>s+Number(x.toplam),0);
  const kart=(t,v,alt,cl='')=>`<div class="stat"><span>${t}</span><b class="${cl}">${v}</b>${alt?`<small>${alt}</small>`:''}</div>`;
  const kdvTop=kdvHesap(ciro),dahil=$('rKdv').value==='dahil';
- $('rOzet').innerHTML=kart('Satış cirosu',tl(ciro),`${trTarih(a)} – ${trTarih(b)}`)+kart('KDV (%20)',tl(kdvTop),dahil?'KDV hariç ciro '+tl(ciro-kdvTop):'KDV dahil toplam '+tl(ciro+kdvTop))+kart('Fiş sayısı',sat.length,sat.length?'Ortalama '+tl(ciro/sat.length):'')+kart('Satılan ürün adedi',adet)+kart('Brüt kâr',tl(kar),'Marj %'+marj.toLocaleString('tr-TR',{maximumFractionDigits:1}),kar<0?'neg':'pos')+kart('Alış faturaları',tl(alisTop),ali.length+' fatura');
+ $('rOzet').innerHTML=kart('Satış cirosu',tl(ciro),`${trTarih(a)} – ${trTarih(b)}`)+kart('KDV (%20)',tl(kdvTop),dahil?'KDV hariç ciro '+tl(ciro-kdvTop):'KDV dahil toplam '+tl(ciro+kdvTop))+kart('Fiş sayısı',sat.length,sat.length?'Ortalama '+tl(ciro/sat.length):'')+kart('Satılan ürün adedi',adet)+kart('Brüt kâr',tl(kar),'Marj %'+marj.toLocaleString('tr-TR',{maximumFractionDigits:1}),kar<0?'neg':'pos')+(mv?'':kart('Alış faturaları',tl(alisTop),ali.length+' fatura'));
  const gk=Object.keys(gun).sort(),mx=Math.max(1,...Object.values(gun)),ayMod=gk.length&&gk[0].length===7;
  $('rGrafikBaslik').textContent=ayMod?'Aylık satış':'Günlük satış';
  $('rGrafik').innerHTML=gk.length?gk.map(k=>`<div><span>${ayMod?k.split('-').reverse().join('.'):trTarih(k).slice(0,5)}</span><i style="width:${(gun[k]/mx*100).toFixed(1)}%"></i><b>${tl(gun[k])}</b></div>`).join(''):'<p style="color:var(--mut);margin:0">Bu dönemde satış yok.</p>';
  R.urun=Object.values(urun).sort((x,y)=>y.ciro-x.ciro);R.a=a;R.b=b;
  $('rUrun').innerHTML=R.urun.length?R.urun.slice(0,20).map(u=>`<tr><td>${esc(u.ad)}<br><small style="color:var(--mut)">${esc(u.barkod)}</small></td><td class="n">${u.adet}</td><td class="n">${tl(u.ciro)}</td><td class="n">${tl(kdvHesap(u.ciro))}</td><td class="n ${u.kar<0?'neg':''}">${tl(u.kar)}</td></tr>`).join(''):'<tr><td colspan="5" style="color:var(--mut)">Satış yok.</td></tr>';
  const ml=Object.values(mus).sort((x,y)=>y.ciro-x.ciro);
- $('rMusteri').innerHTML=ml.length?ml.slice(0,20).map(m=>`<tr><td>${esc(m.ad)}</td><td class="n">${m.fis}</td><td class="n">${tl(m.ciro)}</td></tr>`).join(''):'<tr><td colspan="3" style="color:var(--mut)">Satış yok.</td></tr>';
+ $('rMusteri').innerHTML=ml.length?ml.slice(0,20).map(m=>`<tr class="tik" data-mk="${esc(m.k)}"><td>${esc(m.ad)}</td><td class="n">${m.fis}</td><td class="n">${tl(m.ciro)}</td></tr>`).join(''):'<tr><td colspan="3" style="color:var(--mut)">Satış yok.</td></tr>';
+ R.satis=[...sat].sort((x,y)=>y.tarih<x.tarih?-1:y.tarih>x.tarih?1:y.id-x.id);R.sayfa=0;satisListe();
  $('rNot').textContent=(R.urun.length>20||ml.length>20?'Listelerde ilk 20 kayıt gösteriliyor; ürünlerin tamamı Excel dosyasında. ':'')+(eksik?`${eksik} satış satırında maliyet kaydı bulunmadığı için kâr, ürünün güncel alış fiyatıyla yaklaşık hesaplandı.`:'');
 }
+function musSecDoldur(){const sel=$('rMus'),v=sel.value;
+ sel.innerHTML='<option value="">Tüm müşteriler</option><option value="p">Perakende müşteri</option>'+D.cari.map(c=>`<option value="${c.id}">${esc(c.ad+' '+c.soyad)}</option>`).join('');
+ sel.value=[...sel.options].some(o=>o.value===v)?v:''}
+function musKartCiz(mv){const k=$('rMusKart');
+ if(!mv){k.style.display='none';return}
+ const c=D.cari.find(x=>String(x.id)===mv);k.style.display='block';
+ k.innerHTML=c?`<b>${esc(c.ad+' '+c.soyad)}</b>${c.tel?' · Tel: '+esc(c.tel):''}${c.tc?' · TC: '+esc(c.tc):''}${c.adres?'<br><span style="color:var(--mut)">'+esc(c.adres)+'</span>':''}${c.notlar?'<br><span style="color:var(--mut)">Not: '+esc(c.notlar)+'</span>':''}`:'<b>Perakende müşteri</b> <span style="color:var(--mut)">· cari seçilmeden yapılan satışlar</span>'}
+$('rMus').onchange=()=>raporYukle();
+$('rMusteri').onclick=e=>{const tr=e.target.closest('tr[data-mk]');if(!tr)return;$('rMus').value=tr.dataset.mk;raporYukle();scrollTo({top:0,behavior:'smooth'})};
+const SAYFA=20;
+function satisListe(){
+ const L=R.satis||[],top=L.length,bas=R.sayfa*SAYFA,parca=L.slice(bas,bas+SAYFA);
+ $('rSatisBaslik').textContent=$('rMus').value?'Bu müşterinin satışları':'Satışlar';$('rSatisTbl').classList.toggle('tekmus',!!$('rMus').value);
+ $('rSatis').innerHTML=parca.length?parca.map(x=>{const u=(x.satis_satir||[]).map(r=>`${r.ad} ×${r.miktar}`).join(', ');return`<tr><td class="c-no">${x.id}</td><td class="c-tarih">${trTarih(x.tarih)}</td><td class="c-mus">${esc(x.cari_ad)}</td><td class="urunler c-urun">${esc(u)}</td><td class="n c-tut">${tl(x.toplam)}</td><td class="n c-btn"><button class="g" data-rpr="${x.id}">Yazdır</button></td></tr>`}).join(''):'<tr><td colspan="6" style="color:var(--mut)">Bu dönemde satış yok.</td></tr>';
+ $('rSayfa').textContent=top?`${bas+1}–${Math.min(bas+SAYFA,top)} / ${top}`:'0 / 0';
+ $('rOnce').disabled=R.sayfa===0;$('rSonra').disabled=bas+SAYFA>=top}
+$('rOnce').onclick=()=>{if(R.sayfa>0){R.sayfa--;satisListe()}};
+$('rSonra').onclick=()=>{if((R.sayfa+1)*SAYFA<(R.satis||[]).length){R.sayfa++;satisListe()}};
+$('rSatis').onclick=e=>{const id=e.target.dataset.rpr;if(id)yazdir(R.satis.find(x=>String(x.id)===id))};
+document.addEventListener('keydown',e=>{if(!$('rapor').classList.contains('on')||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))return;if(e.key==='ArrowLeft')$('rOnce').click();if(e.key==='ArrowRight')$('rSonra').click()});
 $('rCsv').onclick=()=>{
  if(!R.urun.length)return msg('rMsg','Aktarılacak satış yok.',false);
  const n=v=>String(Number(v).toFixed(2)).replace('.',','),c=v=>'"'+String(v).replace(/"/g,'""')+'"';
