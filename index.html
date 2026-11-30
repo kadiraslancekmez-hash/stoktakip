@@ -56,6 +56,10 @@ td.n,th.n{text-align:right;white-space:nowrap}
  #print table{font-size:10pt}#print th{background:#eee}
  #print th,#print td{border:1px solid #999;padding:4px 6px}
 }
+.bars{display:grid;gap:6px}.bars div{display:grid;grid-template-columns:86px minmax(0,1fr) 110px;gap:10px;align-items:center;font-size:13px}
+.bars i{display:block;height:18px;background:var(--pri);border-radius:4px;min-width:2px}.bars b{text-align:right;font-weight:600;white-space:nowrap}
+.stat small{display:block;font-size:12px;color:var(--mut);margin-top:2px}.pos{color:var(--ok)}.neg{color:var(--err)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
 .p-head{display:flex;justify-content:space-between;gap:10px;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:8px}
 .p-head h3{margin:0;font-size:15pt}.p-box{margin:6px 0 10px;font-size:10pt}
 .p-tot{text-align:right;font-size:13pt;font-weight:700;margin-top:8px}
@@ -88,6 +92,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
   <button data-s="stok">Stok kartları</button>
   <button data-s="cari">Cari kayıtlar</button>
   <button data-s="alis">Alış faturası</button>
+  <button data-s="rapor">Raporlar</button>
   <button data-s="gecmis">Geçmiş</button>
   <button data-s="ayar">Ayarlar</button>
  </nav>
@@ -177,6 +182,26 @@ td.n,th.n{text-align:right;white-space:nowrap}
  </div>
 </section>
 
+<section id="rapor">
+ <div class="card">
+  <div class="row" style="margin:0">
+   <div style="flex:1 1 160px"><label for="rDonem">Dönem</label><select id="rDonem"><option value="bugun">Bugün</option><option value="dun">Dün</option><option value="hafta">Bu hafta</option><option value="ay" selected>Bu ay</option><option value="gecenay">Geçen ay</option><option value="yil">Bu yıl</option><option value="ozel">Özel aralık</option></select></div>
+   <div style="flex:1 1 140px"><label for="rBas">Başlangıç</label><input id="rBas" type="date"></div>
+   <div style="flex:1 1 140px"><label for="rBit">Bitiş</label><input id="rBit" type="date"></div>
+   <button class="b" id="rGoster">Göster</button>
+  </div>
+  <div class="msg" id="rMsg"></div>
+ </div>
+ <div class="stats" id="rOzet"></div>
+ <div class="card"><h2 id="rGrafikBaslik">Günlük satış</h2><div class="bars" id="rGrafik"></div></div>
+ <div class="cols">
+  <div class="card"><h2>En çok satan ürünler</h2><div class="scroll"><table><thead><tr><th>Ürün</th><th class="n">Adet</th><th class="n">Ciro</th><th class="n">Brüt kâr</th></tr></thead><tbody id="rUrun"></tbody></table></div>
+   <div class="row"><button class="g" id="rCsv">Ürün raporunu Excel'e aktar (.csv)</button></div></div>
+  <div class="card"><h2>Müşteriler</h2><div class="scroll"><table><thead><tr><th>Müşteri</th><th class="n">Fiş</th><th class="n">Ciro</th></tr></thead><tbody id="rMusteri"></tbody></table></div></div>
+ </div>
+ <p id="rNot" style="color:var(--mut);font-size:13px"></p>
+</section>
+
 <section id="gecmis">
  <div class="card"><h2>Son 200 satış</h2><div class="scroll"><table><thead><tr><th>Fiş no</th><th>Tarih</th><th>Müşteri</th><th class="n">Tutar</th><th></th></tr></thead><tbody id="gSatis"></tbody></table></div></div>
  <div class="card"><h2>Son 200 alış faturası</h2><div class="scroll"><table><thead><tr><th>Fatura no</th><th>Tarih</th><th>Tedarikçi</th><th class="n">Tutar</th></tr></thead><tbody id="gAlis"></tbody></table></div></div>
@@ -248,7 +273,7 @@ $('girisForm').onsubmit=async e=>{e.preventDefault();
 $('cikis').onclick=async()=>{await sb.auth.signOut();oturum()};
 $('yenile').onclick=()=>{yukle();if($('gecmis').classList.contains('on'))gecmisYukle()};
 
-function goster(s){document.querySelectorAll('section').forEach(x=>x.classList.toggle('on',x.id===s));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));if(s==='gecmis')gecmisYukle();else yukle()}
+function goster(s){document.querySelectorAll('section').forEach(x=>x.classList.toggle('on',x.id===s));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));if(s==='gecmis')gecmisYukle();else if(s==='rapor'){yukle();raporYukle()}else yukle()}
 $('nav').addEventListener('click',e=>{if(e.target.dataset.s)goster(e.target.dataset.s)});
 
 const urunBul=v=>{v=String(v).trim().toLowerCase();return D.stok.find(s=>s.barkod.toLowerCase()===v)||D.stok.find(s=>s.ad.toLowerCase()===v)};
@@ -360,6 +385,57 @@ function yazdir(s){
  </tbody></table><div class="p-tot">Genel toplam: ${tl(s.toplam)}</div>
  <div class="p-foot"><div>Teslim eden<br><br>İmza</div><div style="text-align:right">Teslim alan<br><br>İmza</div></div>`;
  setTimeout(()=>window.print(),80)}
+
+/* ---- Raporlar ---- */
+const gunStr=d=>{const x=new Date(d);x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString().slice(0,10)};
+function aralik(p){const n=new Date();let a=new Date(n),b=new Date(n);
+ if(p==='dun'){a.setDate(a.getDate()-1);b=new Date(a)}
+ else if(p==='hafta')a.setDate(n.getDate()-((n.getDay()+6)%7));
+ else if(p==='ay')a=new Date(n.getFullYear(),n.getMonth(),1);
+ else if(p==='gecenay'){a=new Date(n.getFullYear(),n.getMonth()-1,1);b=new Date(n.getFullYear(),n.getMonth(),0)}
+ else if(p==='yil')a=new Date(n.getFullYear(),0,1);
+ return[gunStr(a),gunStr(b)]}
+function donemDoldur(){const p=$('rDonem').value;if(p==='ozel')return;const[a,b]=aralik(p);$('rBas').value=a;$('rBit').value=b}
+$('rDonem').onchange=()=>{donemDoldur();if($('rDonem').value!=='ozel')raporYukle()};
+['rBas','rBit'].forEach(id=>$(id).addEventListener('change',()=>$('rDonem').value='ozel'));
+$('rGoster').onclick=()=>raporYukle();
+async function aralikCek(t,sel,a,b){let out=[],i=0;for(;;){const{data,error}=await sb.from(t).select(sel).gte('tarih',a).lte('tarih',b).order('id').range(i,i+999);if(error)throw error;out.push(...data);if(data.length<1000)break;i+=1000}return out}
+let R={urun:[]};
+async function raporYukle(){
+ if(!$('rBas').value)donemDoldur();
+ const a=$('rBas').value,b=$('rBit').value;
+ if(!a||!b||a>b)return msg('rMsg','Geçerli bir tarih aralığı seçin.',false);
+ $('rOzet').innerHTML='<div class="stat"><span>Yükleniyor…</span><b>…</b></div>';
+ let sat,ali;
+ try{[sat,ali]=await Promise.all([aralikCek('satis','id,tarih,cari_ad,toplam,satis_satir(barkod,ad,miktar,fiyat,maliyet)',a,b),aralikCek('alis_fatura','id,toplam',a,b)])}
+ catch(e){$('rOzet').innerHTML='';return msg('rMsg','Rapor alınamadı: '+hata(e),false)}
+ const alisFiyat={};D.stok.forEach(s=>alisFiyat[s.barkod]=s.alis);
+ let ciro=0,adet=0,maliyet=0,eksik=0;const gun={},urun={},mus={};
+ for(const x of sat){const t=Number(x.toplam);ciro+=t;
+  const ay=(a.slice(0,7)!==b.slice(0,7)&&(new Date(b)-new Date(a))/864e5>62);const k=ay?x.tarih.slice(0,7):x.tarih;gun[k]=(gun[k]||0)+t;
+  const m=mus[x.cari_ad]||(mus[x.cari_ad]={ad:x.cari_ad,fis:0,ciro:0});m.fis++;m.ciro+=t;
+  for(const r of x.satis_satir||[]){const q=Number(r.miktar),f=Number(r.fiyat);let c=r.maliyet;
+   if(c==null){c=alisFiyat[r.barkod];eksik++}c=Number(c)||0;
+   adet+=q;maliyet+=q*c;
+   const u=urun[r.barkod]||(urun[r.barkod]={barkod:r.barkod,ad:r.ad,adet:0,ciro:0,kar:0});u.adet+=q;u.ciro+=q*f;u.kar+=q*(f-c)}}
+ const kar=ciro-maliyet,marj=ciro?kar/ciro*100:0,alisTop=ali.reduce((s,x)=>s+Number(x.toplam),0);
+ const kart=(t,v,alt,cl='')=>`<div class="stat"><span>${t}</span><b class="${cl}">${v}</b>${alt?`<small>${alt}</small>`:''}</div>`;
+ $('rOzet').innerHTML=kart('Satış cirosu',tl(ciro),`${trTarih(a)} – ${trTarih(b)}`)+kart('Fiş sayısı',sat.length,sat.length?'Ortalama '+tl(ciro/sat.length):'')+kart('Satılan ürün adedi',adet)+kart('Brüt kâr',tl(kar),'Marj %'+marj.toLocaleString('tr-TR',{maximumFractionDigits:1}),kar<0?'neg':'pos')+kart('Alış faturaları',tl(alisTop),ali.length+' fatura');
+ const gk=Object.keys(gun).sort(),mx=Math.max(1,...Object.values(gun)),ayMod=gk.length&&gk[0].length===7;
+ $('rGrafikBaslik').textContent=ayMod?'Aylık satış':'Günlük satış';
+ $('rGrafik').innerHTML=gk.length?gk.map(k=>`<div><span>${ayMod?k.split('-').reverse().join('.'):trTarih(k).slice(0,5)}</span><i style="width:${(gun[k]/mx*100).toFixed(1)}%"></i><b>${tl(gun[k])}</b></div>`).join(''):'<p style="color:var(--mut);margin:0">Bu dönemde satış yok.</p>';
+ R.urun=Object.values(urun).sort((x,y)=>y.ciro-x.ciro);R.a=a;R.b=b;
+ $('rUrun').innerHTML=R.urun.length?R.urun.slice(0,20).map(u=>`<tr><td>${esc(u.ad)}<br><small style="color:var(--mut)">${esc(u.barkod)}</small></td><td class="n">${u.adet}</td><td class="n">${tl(u.ciro)}</td><td class="n ${u.kar<0?'neg':''}">${tl(u.kar)}</td></tr>`).join(''):'<tr><td colspan="4" style="color:var(--mut)">Satış yok.</td></tr>';
+ const ml=Object.values(mus).sort((x,y)=>y.ciro-x.ciro);
+ $('rMusteri').innerHTML=ml.length?ml.slice(0,20).map(m=>`<tr><td>${esc(m.ad)}</td><td class="n">${m.fis}</td><td class="n">${tl(m.ciro)}</td></tr>`).join(''):'<tr><td colspan="3" style="color:var(--mut)">Satış yok.</td></tr>';
+ $('rNot').textContent=(R.urun.length>20||ml.length>20?'Listelerde ilk 20 kayıt gösteriliyor; ürünlerin tamamı Excel dosyasında. ':'')+(eksik?`${eksik} satış satırında maliyet kaydı bulunmadığı için kâr, ürünün güncel alış fiyatıyla yaklaşık hesaplandı.`:'');
+}
+$('rCsv').onclick=()=>{
+ if(!R.urun.length)return msg('rMsg','Aktarılacak satış yok.',false);
+ const n=v=>String(Number(v).toFixed(2)).replace('.',','),c=v=>'"'+String(v).replace(/"/g,'""')+'"';
+ const satirlar=[['Barkod','Ürün','Adet','Ciro','Brüt kâr'].join(';'),...R.urun.map(u=>[c(u.barkod),c(u.ad),u.adet,n(u.ciro),n(u.kar)].join(';'))];
+ const blob=new Blob(['﻿'+satirlar.join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=`urun_raporu_${R.a}_${R.b}.csv`;document.body.appendChild(l);l.click();l.remove()};
 
 /* ---- Ayarlar ve yedek ---- */
 function ayarDoldur(){if(document.activeElement?.closest('#ayarForm'))return;$('fAd').value=D.ayar.firma||'';$('fAdres').value=D.ayar.adres||'';$('fTel').value=D.ayar.tel||''}
