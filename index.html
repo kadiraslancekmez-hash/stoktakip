@@ -128,7 +128,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
    <input type="hidden" id="cId">
    <div><label for="cAd">Adı</label><input id="cAd" required></div>
    <div><label for="cSoyad">Soyadı</label><input id="cSoyad" required></div>
-   <div><label for="cTc">TC kimlik no</label><input id="cTc" inputmode="numeric" maxlength="11"></div>
+   <div><label for="cTc">TC kimlik no (isteğe bağlı)</label><input id="cTc" inputmode="numeric" maxlength="11" placeholder="Boş bırakılabilir"></div>
    <div><label for="cTel">Telefon</label><input id="cTel" inputmode="tel"></div>
    <div style="grid-column:1/-1"><label for="cAdres">Adres</label><textarea id="cAdres" rows="2"></textarea></div>
    <div style="grid-column:1/-1"><label for="cNot">Not</label><textarea id="cNot" rows="2" placeholder="Örn. veresiye çalışır, kargo tercihi, özel istekler…"></textarea></div>
@@ -188,6 +188,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
    <div style="flex:1 1 160px"><label for="rDonem">Dönem</label><select id="rDonem"><option value="bugun">Bugün</option><option value="dun">Dün</option><option value="hafta">Bu hafta</option><option value="ay" selected>Bu ay</option><option value="gecenay">Geçen ay</option><option value="yil">Bu yıl</option><option value="ozel">Özel aralık</option></select></div>
    <div style="flex:1 1 140px"><label for="rBas">Başlangıç</label><input id="rBas" type="date"></div>
    <div style="flex:1 1 140px"><label for="rBit">Bitiş</label><input id="rBit" type="date"></div>
+   <div style="flex:1 1 170px"><label for="rKdv">Fiyatlar (KDV %20)</label><select id="rKdv"><option value="dahil">KDV dahil</option><option value="haric">KDV hariç</option></select></div>
    <button class="b" id="rGoster">Göster</button>
   </div>
   <div class="msg" id="rMsg"></div>
@@ -195,7 +196,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
  <div class="stats" id="rOzet"></div>
  <div class="card"><h2 id="rGrafikBaslik">Günlük satış</h2><div class="bars" id="rGrafik"></div></div>
  <div class="cols">
-  <div class="card"><h2>En çok satan ürünler</h2><div class="scroll"><table><thead><tr><th>Ürün</th><th class="n">Adet</th><th class="n">Ciro</th><th class="n">Brüt kâr</th></tr></thead><tbody id="rUrun"></tbody></table></div>
+  <div class="card"><h2>En çok satan ürünler</h2><div class="scroll"><table><thead><tr><th>Ürün</th><th class="n">Adet</th><th class="n">Ciro</th><th class="n">KDV %20</th><th class="n">Brüt kâr</th></tr></thead><tbody id="rUrun"></tbody></table></div>
    <div class="row"><button class="g" id="rCsv">Ürün raporunu Excel'e aktar (.csv)</button></div></div>
   <div class="card"><h2>Müşteriler</h2><div class="scroll"><table><thead><tr><th>Müşteri</th><th class="n">Fiş</th><th class="n">Ciro</th></tr></thead><tbody id="rMusteri"></tbody></table></div></div>
  </div>
@@ -242,7 +243,7 @@ const tl=n=>(Number(n)||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maxim
 const bugun=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 const trTarih=t=>t?String(t).slice(0,10).split('-').reverse().join('.'):'';
 const msg=(id,t,ok=true)=>{const m=$(id);m.textContent=t;m.className='msg '+(ok?'ok':'err');clearTimeout(m._t);m._t=setTimeout(()=>m.className='msg',5000)};
-const hata=e=>{if(!e)return'Bilinmeyen hata';if(e.code==='23505')return'Bu kayıt zaten var (aynı barkod veya TC kullanılıyor).';if(e.code==='23514')return'Geçersiz değer (TC 11 hane olmalı, fiyat ve stok eksi olamaz).';if(/fetch|network/i.test(e.message||''))return'İnternet bağlantısı yok veya sunucuya ulaşılamıyor.';return e.message||String(e)};
+const hata=e=>{if(!e)return'Bilinmeyen hata';if(e.code==='23505')return'Bu kayıt zaten var (aynı barkod veya TC kullanılıyor).';if(e.code==='23514')return'Geçersiz değer (TC 11 haneli olmalı, fiyat ve stok eksi olamaz).';if(/fetch|network/i.test(e.message||''))return'İnternet bağlantısı yok veya sunucuya ulaşılamıyor.';return e.message||String(e)};
 const mesgul=v=>{$('yukleniyor').style.display=v?'block':'none';document.querySelectorAll('button.b').forEach(b=>b.disabled=v)};
 
 if(SUPABASE_URL.startsWith('BURAYA')){document.body.innerHTML='<div style="max-width:520px;margin:15vh auto;padding:20px;font:16px/1.6 sans-serif"><h2>Kurulum tamamlanmamış</h2><p>index.html dosyasındaki SUPABASE_URL ve SUPABASE_KEY değerlerini Supabase panelinden alıp doldurun. Ayrıntılar KURULUM.md dosyasında.</p></div>';return}
@@ -319,12 +320,12 @@ $('stokList').onclick=async e=>{const ed=e.target.dataset.ed,del=e.target.datase
 $('sAra').oninput=render;
 
 /* ---- Cari ---- */
-function tcGecerli(t){if(!/^[1-9]\d{10}$/.test(t))return false;const d=[...t].map(Number);const t10=((d[0]+d[2]+d[4]+d[6]+d[8])*7-(d[1]+d[3]+d[5]+d[7]))%10;return((t10+10)%10)===d[9]&&d.slice(0,10).reduce((a,b)=>a+b,0)%10===d[10]}
+const tcGecerli=t=>/^\d{11}$/.test(t);
 function cariTemizle(){$('cariForm').reset();$('cId').value='';$('cariBaslik').textContent='Yeni cari kaydı'}
 $('cIptal').onclick=cariTemizle;
 $('cariForm').onsubmit=async e=>{e.preventDefault();
  const id=$('cId').value,c={ad:$('cAd').value.trim(),soyad:$('cSoyad').value.trim(),tc:$('cTc').value.trim()||null,tel:$('cTel').value.trim(),adres:$('cAdres').value.trim(),notlar:$('cNot').value.trim()};
- if(c.tc&&!tcGecerli(c.tc))return msg('cMsg','TC kimlik numarası geçersiz görünüyor.',false);
+ if(c.tc&&!tcGecerli(c.tc))return msg('cMsg','TC kimlik numarası 11 haneli olmalı (boş da bırakılabilir).',false);
  mesgul(true);const{error}=id?await sb.from('cari').update(c).eq('id',id):await sb.from('cari').insert(c);mesgul(false);
  if(error)return msg('cMsg',hata(error),false);
  msg('cMsg',id?'Cari güncellendi.':'Cari kaydı oluşturuldu.');cariTemizle();yukle()};
@@ -401,6 +402,10 @@ $('rDonem').onchange=()=>{donemDoldur();if($('rDonem').value!=='ozel')raporYukle
 $('rGoster').onclick=()=>raporYukle();
 async function aralikCek(t,sel,a,b){let out=[],i=0;for(;;){const{data,error}=await sb.from(t).select(sel).gte('tarih',a).lte('tarih',b).order('id').range(i,i+999);if(error)throw error;out.push(...data);if(data.length<1000)break;i+=1000}return out}
 let R={urun:[]};
+const KDV=0.20;
+try{const k=localStorage.getItem('kdvMod');if(k)$('rKdv').value=k}catch(e){}
+$('rKdv').onchange=()=>{try{localStorage.setItem('kdvMod',$('rKdv').value)}catch(e){}raporYukle()};
+const kdvHesap=t=>$('rKdv').value==='dahil'?t*KDV/(1+KDV):t*KDV;
 async function raporYukle(){
  if(!$('rBas').value)donemDoldur();
  const a=$('rBas').value,b=$('rBit').value;
@@ -420,12 +425,13 @@ async function raporYukle(){
    const u=urun[r.barkod]||(urun[r.barkod]={barkod:r.barkod,ad:r.ad,adet:0,ciro:0,kar:0});u.adet+=q;u.ciro+=q*f;u.kar+=q*(f-c)}}
  const kar=ciro-maliyet,marj=ciro?kar/ciro*100:0,alisTop=ali.reduce((s,x)=>s+Number(x.toplam),0);
  const kart=(t,v,alt,cl='')=>`<div class="stat"><span>${t}</span><b class="${cl}">${v}</b>${alt?`<small>${alt}</small>`:''}</div>`;
- $('rOzet').innerHTML=kart('Satış cirosu',tl(ciro),`${trTarih(a)} – ${trTarih(b)}`)+kart('Fiş sayısı',sat.length,sat.length?'Ortalama '+tl(ciro/sat.length):'')+kart('Satılan ürün adedi',adet)+kart('Brüt kâr',tl(kar),'Marj %'+marj.toLocaleString('tr-TR',{maximumFractionDigits:1}),kar<0?'neg':'pos')+kart('Alış faturaları',tl(alisTop),ali.length+' fatura');
+ const kdvTop=kdvHesap(ciro),dahil=$('rKdv').value==='dahil';
+ $('rOzet').innerHTML=kart('Satış cirosu',tl(ciro),`${trTarih(a)} – ${trTarih(b)}`)+kart('KDV (%20)',tl(kdvTop),dahil?'KDV hariç ciro '+tl(ciro-kdvTop):'KDV dahil toplam '+tl(ciro+kdvTop))+kart('Fiş sayısı',sat.length,sat.length?'Ortalama '+tl(ciro/sat.length):'')+kart('Satılan ürün adedi',adet)+kart('Brüt kâr',tl(kar),'Marj %'+marj.toLocaleString('tr-TR',{maximumFractionDigits:1}),kar<0?'neg':'pos')+kart('Alış faturaları',tl(alisTop),ali.length+' fatura');
  const gk=Object.keys(gun).sort(),mx=Math.max(1,...Object.values(gun)),ayMod=gk.length&&gk[0].length===7;
  $('rGrafikBaslik').textContent=ayMod?'Aylık satış':'Günlük satış';
  $('rGrafik').innerHTML=gk.length?gk.map(k=>`<div><span>${ayMod?k.split('-').reverse().join('.'):trTarih(k).slice(0,5)}</span><i style="width:${(gun[k]/mx*100).toFixed(1)}%"></i><b>${tl(gun[k])}</b></div>`).join(''):'<p style="color:var(--mut);margin:0">Bu dönemde satış yok.</p>';
  R.urun=Object.values(urun).sort((x,y)=>y.ciro-x.ciro);R.a=a;R.b=b;
- $('rUrun').innerHTML=R.urun.length?R.urun.slice(0,20).map(u=>`<tr><td>${esc(u.ad)}<br><small style="color:var(--mut)">${esc(u.barkod)}</small></td><td class="n">${u.adet}</td><td class="n">${tl(u.ciro)}</td><td class="n ${u.kar<0?'neg':''}">${tl(u.kar)}</td></tr>`).join(''):'<tr><td colspan="4" style="color:var(--mut)">Satış yok.</td></tr>';
+ $('rUrun').innerHTML=R.urun.length?R.urun.slice(0,20).map(u=>`<tr><td>${esc(u.ad)}<br><small style="color:var(--mut)">${esc(u.barkod)}</small></td><td class="n">${u.adet}</td><td class="n">${tl(u.ciro)}</td><td class="n">${tl(kdvHesap(u.ciro))}</td><td class="n ${u.kar<0?'neg':''}">${tl(u.kar)}</td></tr>`).join(''):'<tr><td colspan="5" style="color:var(--mut)">Satış yok.</td></tr>';
  const ml=Object.values(mus).sort((x,y)=>y.ciro-x.ciro);
  $('rMusteri').innerHTML=ml.length?ml.slice(0,20).map(m=>`<tr><td>${esc(m.ad)}</td><td class="n">${m.fis}</td><td class="n">${tl(m.ciro)}</td></tr>`).join(''):'<tr><td colspan="3" style="color:var(--mut)">Satış yok.</td></tr>';
  $('rNot').textContent=(R.urun.length>20||ml.length>20?'Listelerde ilk 20 kayıt gösteriliyor; ürünlerin tamamı Excel dosyasında. ':'')+(eksik?`${eksik} satış satırında maliyet kaydı bulunmadığı için kâr, ürünün güncel alış fiyatıyla yaklaşık hesaplandı.`:'');
@@ -433,7 +439,8 @@ async function raporYukle(){
 $('rCsv').onclick=()=>{
  if(!R.urun.length)return msg('rMsg','Aktarılacak satış yok.',false);
  const n=v=>String(Number(v).toFixed(2)).replace('.',','),c=v=>'"'+String(v).replace(/"/g,'""')+'"';
- const satirlar=[['Barkod','Ürün','Adet','Ciro','Brüt kâr'].join(';'),...R.urun.map(u=>[c(u.barkod),c(u.ad),u.adet,n(u.ciro),n(u.kar)].join(';'))];
+ const dh=$('rKdv').value==='dahil';
+ const satirlar=[['Barkod','Ürün','Adet',dh?'Ciro (KDV dahil)':'Ciro (KDV hariç)','KDV %20',dh?'KDV hariç tutar':'KDV dahil tutar','Brüt kâr'].join(';'),...R.urun.map(u=>{const k=kdvHesap(u.ciro);return[c(u.barkod),c(u.ad),u.adet,n(u.ciro),n(k),n(dh?u.ciro-k:u.ciro+k),n(u.kar)].join(';')})];
  const blob=new Blob(['﻿'+satirlar.join('\r\n')],{type:'text/csv;charset=utf-8'});
  const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=`urun_raporu_${R.a}_${R.b}.csv`;document.body.appendChild(l);l.click();l.remove()};
 
