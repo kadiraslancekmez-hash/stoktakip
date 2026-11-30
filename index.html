@@ -188,7 +188,7 @@ tr.tik{cursor:pointer}tr.tik:hover td{background:var(--pri2)}
    <div><label for="aTarih">Tarih</label><input id="aTarih" type="date"></div>
   </div>
   <div class="row">
-   <div style="flex:2 1 220px"><label for="aBarkod">Barkod, stok kodu veya ürün adı (Enter)</label><input id="aBarkod" list="urunDl" autocomplete="off"></div>
+   <div style="flex:2 1 220px"><label for="aBarkod">Barkod, stok kodu veya ürün adı (Enter)</label><input id="aBarkod" list="urunDl" autocomplete="off"><div id="aStokBilgi" style="font-size:13px;color:var(--mut);margin-top:4px;min-height:18px"></div></div>
    <div style="flex:1 1 90px"><label for="aMiktar">Miktar</label><input id="aMiktar" type="number" inputmode="numeric" min="1" value="1"></div>
    <div style="flex:1 1 110px"><label for="aFiyat">Birim alış (₺)</label><input id="aFiyat" type="number" inputmode="decimal" step="0.01" min="0"></div>
    <button class="g" id="aEkle">Satır ekle</button>
@@ -206,9 +206,10 @@ tr.tik{cursor:pointer}tr.tik:hover td{background:var(--pri2)}
   <div class="grid">
    <div><label for="tCari">Müşteri (cari)</label><select id="tCari"></select></div>
    <div><label for="tTarih">Tarih</label><input id="tTarih" type="date"></div>
+   <div style="grid-column:1/-1"><label for="tNot">Not (isteğe bağlı, fişe basılmaz)</label><textarea id="tNot" rows="2" placeholder="Örn. kalan ödemeyi cuma getirecek, ürünü yarın teslim alacak…"></textarea></div>
   </div>
   <div class="row">
-   <div style="flex:2 1 220px"><label for="tBarkod">Barkod, stok kodu veya ürün adı (Enter)</label><input id="tBarkod" list="urunDl" autocomplete="off"></div>
+   <div style="flex:2 1 220px"><label for="tBarkod">Barkod, stok kodu veya ürün adı (Enter)</label><input id="tBarkod" list="urunDl" autocomplete="off"><div id="tStokBilgi" style="font-size:13px;color:var(--mut);margin-top:4px;min-height:18px"></div></div>
    <div style="flex:1 1 90px"><label for="tMiktar">Miktar</label><input id="tMiktar" type="number" inputmode="numeric" min="1" value="1"></div>
    <div style="flex:1 1 110px"><label for="tFiyat">Birim satış (₺)</label><input id="tFiyat" type="number" inputmode="decimal" step="0.01" min="0"></div>
    <button class="g" id="tEkle">Satır ekle</button>
@@ -249,7 +250,7 @@ tr.tik{cursor:pointer}tr.tik:hover td{background:var(--pri2)}
 </section>
 
 <section id="gecmis">
- <div class="card"><h2>Son 200 satış</h2><div class="scroll"><table><thead><tr><th>Fiş no</th><th>Tarih</th><th>Müşteri</th><th class="n">Tutar</th><th></th></tr></thead><tbody id="gSatis"></tbody></table></div></div>
+ <div class="card"><h2>Son 200 satış</h2><div class="scroll"><table><thead><tr><th>Fiş no</th><th>Tarih</th><th>Müşteri</th><th>Not</th><th class="n">Tutar</th><th></th></tr></thead><tbody id="gSatis"></tbody></table></div></div>
  <div class="card"><h2>Son 200 alış faturası</h2><div class="scroll"><table><thead><tr><th>Fatura no</th><th>Tarih</th><th>Tedarikçi</th><th class="n">Tutar</th></tr></thead><tbody id="gAlis"></tbody></table></div></div>
 </section>
 
@@ -358,9 +359,9 @@ function render(){
 
 async function gecmisYukle(){
  const[s,a]=await Promise.all([sb.from('satis').select('*, satis_satir(stok_id,barkod,ad,miktar,fiyat)').order('id',{ascending:false}).limit(200),sb.from('alis_fatura').select('*').order('id',{ascending:false}).limit(200)]);
- if(s.error||a.error){$('gSatis').innerHTML=`<tr><td colspan="5">${esc(hata(s.error||a.error))}</td></tr>`;return}
+ if(s.error||a.error){$('gSatis').innerHTML=`<tr><td colspan="6">${esc(hata(s.error||a.error))}</td></tr>`;return}
  D.gecmis=s.data;
- $('gSatis').innerHTML=s.data.length?s.data.map(x=>`<tr><td>${x.id}</td><td>${trTarih(x.tarih)}</td><td>${esc(x.cari_ad)}</td><td class="n">${tl(x.toplam)}</td><td class="n"><button class="g" data-pr="${x.id}">Tekrar yazdır</button></td></tr>`).join(''):'<tr><td colspan="5" style="color:var(--mut)">Henüz satış yok.</td></tr>';
+ $('gSatis').innerHTML=s.data.length?s.data.map(x=>`<tr><td>${x.id}</td><td>${trTarih(x.tarih)}</td><td>${esc(x.cari_ad)}</td><td style="max-width:240px;white-space:pre-wrap;color:var(--mut)">${esc(x.notlar)}</td><td class="n">${tl(x.toplam)}</td><td class="n"><button class="g" data-pr="${x.id}">Tekrar yazdır</button></td></tr>`).join(''):'<tr><td colspan="6" style="color:var(--mut)">Henüz satış yok.</td></tr>';
  $('gAlis').innerHTML=a.data.length?a.data.map(x=>`<tr><td>${esc(x.no||'-')}</td><td>${trTarih(x.tarih)}</td><td>${esc(x.tedarikci||'-')}</td><td class="n">${tl(x.toplam)}</td></tr>`).join(''):'<tr><td colspan="4" style="color:var(--mut)">Henüz alış faturası yok.</td></tr>';
 }
 
@@ -415,16 +416,21 @@ function sepetCiz(k){const L=sepet[k];
  $(k+'Top').textContent='Toplam: '+tl(L.reduce((a,r)=>a+r.miktar*r.fiyat,0))}
 ['a','t'].forEach(k=>{
  const bk=$(k+'Barkod'),fy=$(k+'Fiyat'),mk=$(k+'Miktar'),m=k+'Msg';
- bk.addEventListener('change',()=>{const u=urunBul(bk.value);if(u)fy.value=k==='a'?u.alis:u.satis});
+ const bilgi=()=>{const u=urunBul(bk.value),el=$(k+'StokBilgi');if(!u){el.textContent='';return}
+  const sep=sepet[k].filter(r=>r.stok_id===u.id).reduce((a,r)=>a+r.miktar,0),kalan=u.miktar-(k==='t'?sep:0);
+  el.style.color=k==='t'&&kalan<=0?'var(--err)':'var(--mut)';
+  el.textContent=`${u.ad} · ${skod(u.id)} · Stokta ${u.miktar} adet`+(k==='t'&&sep?` (sepette ${sep}, kalan ${kalan})`:'')+(k==='t'&&kalan<=0?' · satılabilecek ürün yok':'')};
+ bk.addEventListener('input',bilgi);
+ bk.addEventListener('change',()=>{const u=urunBul(bk.value);if(u)fy.value=k==='a'?u.alis:u.satis;bilgi()});
  const ekle=()=>{
   const u=urunBul(bk.value);if(!u)return msg(m,'Bu barkod veya isimle kayıtlı ürün yok. Önce stok kartı oluşturun.',false);
   const miktar=Math.floor(+mk.value);if(!(miktar>0))return msg(m,'Miktar 1 veya daha fazla olmalı.',false);
   const fiyat=fy.value===''?(k==='a'?u.alis:u.satis):+fy.value;
   const sepetteki=sepet[k].filter(r=>r.stok_id===u.id).reduce((a,r)=>a+r.miktar,0);
-  if(k==='t'&&sepetteki+miktar>u.miktar)return msg(m,`Yetersiz stok: ${u.ad} için mevcut ${u.miktar} adet.`,false);
+  if(k==='t'&&sepetteki+miktar>u.miktar)return msg(m,`Yetersiz stok: ${u.ad} için stokta ${u.miktar} adet var`+(sepetteki?`, ${sepetteki} adedi zaten sepette`:'')+(u.miktar-sepetteki>0?`. En fazla ${u.miktar-sepetteki} adet daha ekleyebilirsiniz.`:'. Bu ürünü satabilmek için önce alış faturasıyla stok girin.'),false);
   const v=sepet[k].find(r=>r.stok_id===u.id&&r.fiyat===fiyat);
   if(v)v.miktar+=miktar;else sepet[k].push({stok_id:u.id,barkod:u.barkod,ad:u.ad,miktar,fiyat});
-  bk.value='';fy.value='';mk.value=1;bk.focus();sepetCiz(k)};
+  bk.value='';fy.value='';mk.value=1;$(k+'StokBilgi').textContent='';bk.focus();sepetCiz(k)};
  $(k+'Ekle').onclick=ekle;
  bk.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ekle()}});
  $(k+'Satir').onclick=e=>{if(e.target.dataset.i!==undefined){sepet[k].splice(+e.target.dataset.i,1);sepetCiz(k)}};
@@ -442,13 +448,13 @@ $('tKaydet').onclick=async()=>{
  if(!sepet.t.length)return msg('tMsg','Satışta ürün yok.',false);
  const cid=$('tCari').value?+$('tCari').value:null,tarih=$('tTarih').value||bugun();
  mesgul(true);
- const{data:id,error}=await sb.rpc('satis_kaydet',{p_tarih:tarih,p_cari_id:cid,p_satirlar:sepet.t.map(r=>({stok_id:r.stok_id,miktar:r.miktar,fiyat:r.fiyat}))});
+ const{data:id,error}=await sb.rpc('satis_kaydet',{p_tarih:tarih,p_cari_id:cid,p_satirlar:sepet.t.map(r=>({stok_id:r.stok_id,miktar:r.miktar,fiyat:r.fiyat})),p_notlar:$('tNot').value.trim()||null});
  mesgul(false);
  if(error){msg('tMsg',hata(error),false);return yukle()}
  const c=D.cari.find(x=>x.id===cid);
- const fis={id,tarih,cari_ad:c?c.ad+' '+c.soyad:'Perakende müşteri',cari_tc:c?.tc,cari_tel:c?.tel,cari_adres:c?.adres,satis_satir:sepet.t.map(r=>({...r}))};
+ const fis={id,tarih,cari_ad:c?c.ad+' '+c.soyad:'Perakende müşteri',cari_tc:c?.tc,cari_tel:c?.tel,cari_adres:c?.adres,notlar:$('tNot').value.trim(),satis_satir:sepet.t.map(r=>({...r}))};
  fis.toplam=fis.satis_satir.reduce((a,r)=>a+r.miktar*r.fiyat,0);
- sepet.t=[];sonFis=fis;$('tYazdir').disabled=false;$('tSonFis').textContent=`Son fiş: #${id} · ${tl(fis.toplam)}`;msg('tMsg',`Satış #${id} kaydedildi, stok düşüldü. Fişi yazdırmak için “Fişi yazdır”a basın.`);yukle()};
+ sepet.t=[];$('tNot').value='';sonFis=fis;$('tYazdir').disabled=false;$('tSonFis').textContent=`Son fiş: #${id} · ${tl(fis.toplam)}`;msg('tMsg',`Satış #${id} kaydedildi, stok düşüldü. Fişi yazdırmak için “Fişi yazdır”a basın.`);yukle()};
 let sonFis=null;
 $('tYazdir').onclick=()=>{if(sonFis)yazdir(sonFis)};
 
@@ -521,7 +527,7 @@ async function raporYukle(){
    alisRapor(al,st,a,b,mv);
   }else{
    const musF=mv===''?null:mv==='p'?q=>q.is('cari_id',null):q=>q.eq('cari_id',+mv);
-   const[sat,ali]=await Promise.all([aralikCek('satis','id,tarih,cari_id,cari_ad,cari_tc,cari_tel,cari_adres,toplam,satis_satir(stok_id,barkod,ad,miktar,fiyat,maliyet)',a,b,musF),mv?Promise.resolve(null):aralikCek('alis_fatura','id,toplam',a,b)]);
+   const[sat,ali]=await Promise.all([aralikCek('satis','id,tarih,cari_id,cari_ad,cari_tc,cari_tel,cari_adres,notlar,toplam,satis_satir(stok_id,barkod,ad,miktar,fiyat,maliyet)',a,b,musF),mv?Promise.resolve(null):aralikCek('alis_fatura','id,toplam',a,b)]);
    satisRapor(sat,ali,a,b,mv);
   }
  }catch(e){$('rOzet').innerHTML='';msg('rMsg','Rapor alınamadı: '+hata(e),false)}
@@ -578,7 +584,7 @@ function listeCiz(){
  const tb=$('rSatisTbl');tb.classList.toggle('tekmus',!!mv);tb.classList.toggle('alisliste',alis);
  $('rListeHead').innerHTML=`<tr><th>${alis?'Fatura no':'Fiş no'}</th><th>Tarih</th><th class="c-mus">${alis?'Tedarikçi':'Müşteri'}</th><th>Ürünler</th><th class="n">Tutar</th><th></th></tr>`;
  $('rSatis').innerHTML=parca.length?parca.map(x=>{const sat=alis?x.alis_satir:x.satis_satir,u=(sat||[]).map(r=>`${r.ad} ×${r.miktar}`).join(', ');
-  return`<tr><td class="c-no">${esc(alis?(x.no||'-'):x.id)}</td><td class="c-tarih">${trTarih(x.tarih)}</td><td class="c-mus">${esc(alis?(x.tedarikci||'-'):x.cari_ad)}</td><td class="urunler c-urun">${esc(u)}</td><td class="n c-tut">${tl(x.toplam)}</td><td class="n c-btn">${alis?'':`<button class="g" data-rpr="${x.id}">Yazdır</button>`}</td></tr>`}).join(''):`<tr><td colspan="6" style="color:var(--mut)">Bu dönemde ${alis?'alış':'satış'} yok.</td></tr>`;
+  return`<tr><td class="c-no">${esc(alis?(x.no||'-'):x.id)}</td><td class="c-tarih">${trTarih(x.tarih)}</td><td class="c-mus">${esc(alis?(x.tedarikci||'-'):x.cari_ad)}</td><td class="urunler c-urun">${esc(u)}${!alis&&x.notlar?`<br><span style="font-style:italic;color:var(--ink)">Not: ${esc(x.notlar)}</span>`:''}</td><td class="n c-tut">${tl(x.toplam)}</td><td class="n c-btn">${alis?'':`<button class="g" data-rpr="${x.id}">Yazdır</button>`}</td></tr>`}).join(''):`<tr><td colspan="6" style="color:var(--mut)">Bu dönemde ${alis?'alış':'satış'} yok.</td></tr>`;
  $('rSayfa').textContent=top?`${bas+1}–${Math.min(bas+SAYFA,top)} / ${top}`:'0 / 0';
  $('rOnce').disabled=R.sayfa===0;$('rSonra').disabled=bas+SAYFA>=top}
 $('rOnce').onclick=()=>{if(R.sayfa>0){R.sayfa--;listeCiz()}};
