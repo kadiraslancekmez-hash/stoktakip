@@ -126,13 +126,14 @@ td.n,th.n{text-align:right;white-space:nowrap}
    <div><label for="cTc">TC kimlik no</label><input id="cTc" inputmode="numeric" maxlength="11"></div>
    <div><label for="cTel">Telefon</label><input id="cTel" inputmode="tel"></div>
    <div style="grid-column:1/-1"><label for="cAdres">Adres</label><textarea id="cAdres" rows="2"></textarea></div>
+   <div style="grid-column:1/-1"><label for="cNot">Not</label><textarea id="cNot" rows="2" placeholder="Örn. veresiye çalışır, kargo tercihi, özel istekler…"></textarea></div>
    <div class="row" style="grid-column:1/-1;margin:0"><button class="b">Kaydet</button><button type="button" class="g" id="cIptal">Temizle</button></div>
   </form>
   <div class="msg" id="cMsg"></div>
  </div>
  <div class="card"><h2>Cari listesi</h2>
-  <input id="cAra" placeholder="Ad, soyad, TC veya telefonla ara">
-  <div class="scroll" style="margin-top:10px"><table><thead><tr><th>Ad soyad</th><th>TC</th><th>Telefon</th><th>Adres</th><th></th></tr></thead><tbody id="cariList"></tbody></table></div>
+  <input id="cAra" placeholder="Ad, soyad, TC, telefon veya notta ara">
+  <div class="scroll" style="margin-top:10px"><table><thead><tr><th>Ad soyad</th><th>TC</th><th>Telefon</th><th>Adres</th><th>Not</th><th></th></tr></thead><tbody id="cariList"></tbody></table></div>
  </div>
 </section>
 
@@ -262,8 +263,8 @@ function render(){
  const sl=D.stok.filter(s=>!q||s.barkod.toLowerCase().includes(q)||s.ad.toLowerCase().includes(q));
  $('stokList').innerHTML=sl.length?sl.map(s=>`<tr class="${s.miktar<=5?'low':''}"><td>${esc(s.barkod)}</td><td>${esc(s.ad)}</td><td class="n">${tl(s.alis)}</td><td class="n">${tl(s.satis)}</td><td class="n">${s.miktar}</td><td class="n"><button class="g" data-ed="${s.id}">Düzenle</button> <button class="d" data-del="${s.id}">Sil</button></td></tr>`).join(''):'<tr><td colspan="6" style="color:var(--mut)">Kayıt yok.</td></tr>';
  const cq=$('cAra').value.trim().toLowerCase();
- const cl=D.cari.filter(c=>!cq||(c.ad+' '+c.soyad+' '+(c.tc||'')+' '+(c.tel||'')).toLowerCase().includes(cq));
- $('cariList').innerHTML=cl.length?cl.map(c=>`<tr><td>${esc(c.ad+' '+c.soyad)}</td><td>${esc(c.tc)}</td><td>${esc(c.tel)}</td><td>${esc(c.adres)}</td><td class="n"><button class="g" data-ed="${c.id}">Düzenle</button> <button class="d" data-del="${c.id}">Sil</button></td></tr>`).join(''):'<tr><td colspan="5" style="color:var(--mut)">Kayıt yok.</td></tr>';
+ const cl=D.cari.filter(c=>!cq||(c.ad+' '+c.soyad+' '+(c.tc||'')+' '+(c.tel||'')+' '+(c.notlar||'')).toLowerCase().includes(cq));
+ $('cariList').innerHTML=cl.length?cl.map(c=>`<tr><td>${esc(c.ad+' '+c.soyad)}</td><td>${esc(c.tc)}</td><td>${esc(c.tel)}</td><td>${esc(c.adres)}</td><td style="max-width:220px;white-space:pre-wrap">${esc(c.notlar)}</td><td class="n"><button class="g" data-ed="${c.id}">Düzenle</button> <button class="d" data-del="${c.id}">Sil</button></td></tr>`).join(''):'<tr><td colspan="6" style="color:var(--mut)">Kayıt yok.</td></tr>';
  $('urunDl').innerHTML=D.stok.map(s=>`<option value="${esc(s.barkod)}">${esc(s.ad)}</option>`).join('');
  const sec=$('tCari').value;
  $('tCari').innerHTML='<option value="">Perakende müşteri</option>'+D.cari.map(c=>`<option value="${c.id}">${esc(c.ad+' '+c.soyad)}</option>`).join('');
@@ -297,13 +298,13 @@ function tcGecerli(t){if(!/^[1-9]\d{10}$/.test(t))return false;const d=[...t].ma
 function cariTemizle(){$('cariForm').reset();$('cId').value='';$('cariBaslik').textContent='Yeni cari kaydı'}
 $('cIptal').onclick=cariTemizle;
 $('cariForm').onsubmit=async e=>{e.preventDefault();
- const id=$('cId').value,c={ad:$('cAd').value.trim(),soyad:$('cSoyad').value.trim(),tc:$('cTc').value.trim()||null,tel:$('cTel').value.trim(),adres:$('cAdres').value.trim()};
+ const id=$('cId').value,c={ad:$('cAd').value.trim(),soyad:$('cSoyad').value.trim(),tc:$('cTc').value.trim()||null,tel:$('cTel').value.trim(),adres:$('cAdres').value.trim(),notlar:$('cNot').value.trim()};
  if(c.tc&&!tcGecerli(c.tc))return msg('cMsg','TC kimlik numarası geçersiz görünüyor.',false);
  mesgul(true);const{error}=id?await sb.from('cari').update(c).eq('id',id):await sb.from('cari').insert(c);mesgul(false);
  if(error)return msg('cMsg',hata(error),false);
  msg('cMsg',id?'Cari güncellendi.':'Cari kaydı oluşturuldu.');cariTemizle();yukle()};
 $('cariList').onclick=async e=>{const ed=e.target.dataset.ed,del=e.target.dataset.del;
- if(ed){const c=D.cari.find(x=>String(x.id)===ed);$('cId').value=c.id;$('cAd').value=c.ad;$('cSoyad').value=c.soyad;$('cTc').value=c.tc||'';$('cTel').value=c.tel||'';$('cAdres').value=c.adres||'';$('cariBaslik').textContent='Cari kaydını düzenle';scrollTo(0,0)}
+ if(ed){const c=D.cari.find(x=>String(x.id)===ed);$('cId').value=c.id;$('cAd').value=c.ad;$('cSoyad').value=c.soyad;$('cTc').value=c.tc||'';$('cTel').value=c.tel||'';$('cAdres').value=c.adres||'';$('cNot').value=c.notlar||'';$('cariBaslik').textContent='Cari kaydını düzenle';scrollTo(0,0)}
  if(del&&confirm('Bu cari kaydı silinsin mi?')){const{error}=await sb.from('cari').delete().eq('id',del);if(error)msg('cMsg',hata(error),false);yukle()}};
 $('cAra').oninput=render;
 
