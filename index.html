@@ -71,15 +71,16 @@ tr.tik{cursor:pointer}tr.tik:hover td{background:var(--pri2)}
 .p-foot{margin-top:28px;display:flex;justify-content:space-between;font-size:10pt}
 #rSatisTbl.tekmus .c-mus{display:none}
 @media(max-width:600px){
- #rSatisTbl thead{display:none}
- #rSatisTbl tr{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
- #rSatisTbl td{border:0;padding:1px 0;text-align:left}
- #rSatisTbl .c-no{grid-area:1/1;font-weight:600}#rSatisTbl .c-no::before{content:"Fiş #"}#rSatisTbl.alisliste .c-no::before{content:"Fatura: "}
- #rSatisTbl .c-tut{grid-area:1/2;text-align:right;font-weight:600}
- #rSatisTbl .c-tarih{grid-area:2/1;color:var(--mut);font-size:13px}
- #rSatisTbl .c-btn{grid-area:2/2/5/3;align-self:end;text-align:right}
- #rSatisTbl .c-mus{grid-area:3/1}#rSatisTbl .c-urun{grid-area:4/1;max-width:none}
- #rSatisTbl td[colspan]{grid-column:1/-1}
+ :is(#rSatisTbl,#gTbl) thead{display:none}
+ :is(#rSatisTbl,#gTbl) tr{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+ :is(#rSatisTbl,#gTbl) td{border:0;padding:1px 0;text-align:left}
+ :is(#rSatisTbl,#gTbl) .c-no{grid-area:1/1;font-weight:600}:is(#rSatisTbl,#gTbl) .c-no::before{content:"Fiş #"}:is(#rSatisTbl,#gTbl).alisliste .c-no::before{content:"Fatura: "}
+ :is(#rSatisTbl,#gTbl) .c-tut{grid-area:1/2;text-align:right;font-weight:600}
+ :is(#rSatisTbl,#gTbl) .c-tarih{grid-area:2/1;color:var(--mut);font-size:13px}
+ :is(#rSatisTbl,#gTbl) .c-btn{grid-area:2/2/5/3;align-self:end;text-align:right}
+ :is(#rSatisTbl,#gTbl) .c-mus{grid-area:3/1}:is(#rSatisTbl,#gTbl) .c-urun{grid-area:4/1;max-width:none}
+ :is(#rSatisTbl,#gTbl) td[colspan]{grid-column:1/-1}
+ #gTbl .c-not{grid-area:5/1;max-width:none!important}
 }
 @media(max-width:600px){main{padding:10px}.card{padding:12px}table{font-size:13px}th,td{padding:6px}}
 </style>
@@ -227,6 +228,7 @@ tr.tik{cursor:pointer}tr.tik:hover td{background:var(--pri2)}
    <div style="flex:1 1 150px"><label for="rTur">Rapor</label><select id="rTur"><option value="satis">Satışlar</option><option value="alis">Alışlar</option></select></div>
    <div style="flex:1 1 150px"><label for="rDonem">Dönem</label><select id="rDonem"><option value="bugun">Bugün</option><option value="dun">Dün</option><option value="hafta">Bu hafta</option><option value="ay" selected>Bu ay</option><option value="gecenay">Geçen ay</option><option value="yil">Bu yıl</option><option value="tum">Tüm zamanlar</option><option value="ozel">Özel aralık</option></select></div>
    <div style="flex:1 1 200px"><label for="rMus" id="rMusLbl">Müşteri</label><select id="rMus"><option value="">Tüm müşteriler</option></select></div>
+   <div style="flex:1 1 200px"><label for="rUrunF">Ürün</label><select id="rUrunF"><option value="">Tüm ürünler</option></select></div>
    <div style="flex:1 1 140px"><label for="rBas">Başlangıç</label><input id="rBas" type="date"></div>
    <div style="flex:1 1 140px"><label for="rBit">Bitiş</label><input id="rBit" type="date"></div>
    <div style="flex:1 1 160px"><label for="rKdv">Fiyatlar (KDV %20)</label><select id="rKdv"><option value="dahil">KDV dahil</option><option value="haric">KDV hariç</option></select></div>
@@ -250,8 +252,18 @@ tr.tik{cursor:pointer}tr.tik:hover td{background:var(--pri2)}
 </section>
 
 <section id="gecmis">
- <div class="card"><h2>Son 200 satış</h2><div class="scroll"><table><thead><tr><th>Fiş no</th><th>Tarih</th><th>Müşteri</th><th>Not</th><th class="n">Tutar</th><th></th></tr></thead><tbody id="gSatis"></tbody></table></div></div>
- <div class="card"><h2>Son 200 alış faturası</h2><div class="scroll"><table><thead><tr><th>Fatura no</th><th>Tarih</th><th>Tedarikçi</th><th class="n">Tutar</th></tr></thead><tbody id="gAlis"></tbody></table></div></div>
+ <div class="card">
+  <div class="row" style="margin:0">
+   <div style="flex:1 1 170px"><label for="gTur">Liste</label><select id="gTur"><option value="satis">Satışlar</option><option value="alis">Alış faturaları</option></select></div>
+   <div style="flex:1 1 150px"><label for="gBas">Başlangıç</label><input id="gBas" type="date"></div>
+   <div style="flex:1 1 150px"><label for="gBit">Bitiş</label><input id="gBit" type="date"></div>
+   <button class="g" id="gTemizle" style="min-height:44px">Tüm tarihler</button>
+  </div>
+ </div>
+ <div class="card"><h2 id="gBaslik">Satışlar</h2>
+  <div class="scroll"><table id="gTbl"><thead id="gHead"></thead><tbody id="gSatis"></tbody></table></div>
+  <div class="pager"><button class="g" id="gOnce" aria-label="Daha yeni kayıtlar">‹</button><span id="gSayfa"></span><button class="g" id="gSonra" aria-label="Daha eski kayıtlar">›</button></div>
+ </div>
 </section>
 
 <section id="ayar">
@@ -357,13 +369,31 @@ function render(){
  sepetCiz('a');sepetCiz('t');
 }
 
+const G_SAYFA=20,G={sayfa:0,top:0,veri:[]};
 async function gecmisYukle(){
- const[s,a]=await Promise.all([sb.from('satis').select('*, satis_satir(stok_id,barkod,ad,miktar,fiyat)').order('id',{ascending:false}).limit(200),sb.from('alis_fatura').select('*').order('id',{ascending:false}).limit(200)]);
- if(s.error||a.error){$('gSatis').innerHTML=`<tr><td colspan="6">${esc(hata(s.error||a.error))}</td></tr>`;return}
- D.gecmis=s.data;
- $('gSatis').innerHTML=s.data.length?s.data.map(x=>`<tr><td>${x.id}</td><td>${trTarih(x.tarih)}</td><td>${esc(x.cari_ad)}</td><td style="max-width:240px;white-space:pre-wrap;color:var(--mut)">${esc(x.notlar)}</td><td class="n">${tl(x.toplam)}</td><td class="n"><button class="g" data-pr="${x.id}">Tekrar yazdır</button></td></tr>`).join(''):'<tr><td colspan="6" style="color:var(--mut)">Henüz satış yok.</td></tr>';
- $('gAlis').innerHTML=a.data.length?a.data.map(x=>`<tr><td>${esc(x.no||'-')}</td><td>${trTarih(x.tarih)}</td><td>${esc(x.tedarikci||'-')}</td><td class="n">${tl(x.toplam)}</td></tr>`).join(''):'<tr><td colspan="4" style="color:var(--mut)">Henüz alış faturası yok.</td></tr>';
+ const alis=$('gTur').value==='alis',a=$('gBas').value,b=$('gBit').value,bas=G.sayfa*G_SAYFA;
+ if(a&&b&&a>b){$('gSatis').innerHTML='<tr><td colspan="7" style="color:var(--err)">Başlangıç tarihi bitişten sonra olamaz.</td></tr>';return}
+ let q=sb.from(alis?'alis_fatura':'satis').select(alis?'*, alis_satir(stok_id,barkod,ad,miktar,fiyat)':'*, satis_satir(stok_id,barkod,ad,miktar,fiyat)',{count:'exact'});
+ if(a)q=q.gte('tarih',a);if(b)q=q.lte('tarih',b);
+ const{data,error,count}=await q.order('tarih',{ascending:false}).order('id',{ascending:false}).range(bas,bas+G_SAYFA-1);
+ if(error){$('gSatis').innerHTML=`<tr><td colspan="7">${esc(hata(error))}</td></tr>`;return}
+ G.veri=data;G.top=count||0;D.gecmis=alis?[]:data;
+ $('gBaslik').textContent=(alis?'Alış faturaları':'Satışlar')+(a||b?` · ${a?trTarih(a):'…'} – ${b?trTarih(b):'…'}`:'');
+ $('gTbl').classList.toggle('alisliste',alis);
+ $('gHead').innerHTML=alis?'<tr><th>Fatura no</th><th>Tarih</th><th>Tedarikçi</th><th>Ürünler</th><th class="n">Tutar</th></tr>':'<tr><th>Fiş no</th><th>Tarih</th><th>Müşteri</th><th>Ürünler</th><th>Not</th><th class="n">Tutar</th><th></th></tr>';
+ const ur=L=>(L||[]).map(r=>`${r.ad} ×${r.miktar}`).join(', ');
+ $('gSatis').innerHTML=data.length?data.map(x=>alis
+  ?`<tr><td class="c-no">${esc(x.no||'-')}</td><td class="c-tarih">${trTarih(x.tarih)}</td><td class="c-mus">${esc(x.tedarikci||'-')}</td><td class="urunler c-urun">${esc(ur(x.alis_satir))}</td><td class="n c-tut">${tl(x.toplam)}</td></tr>`
+  :`<tr><td class="c-no">${x.id}</td><td class="c-tarih">${trTarih(x.tarih)}</td><td class="c-mus">${esc(x.cari_ad)}</td><td class="urunler c-urun">${esc(ur(x.satis_satir))}</td><td class="c-not" style="max-width:220px;white-space:pre-wrap;color:var(--mut)">${x.notlar?'Not: '+esc(x.notlar):''}</td><td class="n c-tut">${tl(x.toplam)}</td><td class="n c-btn"><button class="g" data-pr="${x.id}">Yazdır</button></td></tr>`).join('')
+  :`<tr><td colspan="7" style="color:var(--mut)">${a||b?'Bu tarih aralığında kayıt yok.':'Henüz kayıt yok.'}</td></tr>`;
+ $('gSayfa').textContent=G.top?`${bas+1}–${Math.min(bas+G_SAYFA,G.top)} / ${G.top}`:'0 / 0';
+ $('gOnce').disabled=G.sayfa===0;$('gSonra').disabled=bas+G_SAYFA>=G.top;
 }
+$('gTur').onchange=()=>{G.sayfa=0;gecmisYukle()};
+['gBas','gBit'].forEach(id=>$(id).addEventListener('change',()=>{G.sayfa=0;gecmisYukle()}));
+$('gTemizle').onclick=()=>{$('gBas').value='';$('gBit').value='';G.sayfa=0;gecmisYukle()};
+$('gOnce').onclick=()=>{if(G.sayfa>0){G.sayfa--;gecmisYukle()}};
+$('gSonra').onclick=()=>{if((G.sayfa+1)*G_SAYFA<G.top){G.sayfa++;gecmisYukle()}};
 
 /* ---- Stok kartları ---- */
 function stokTemizle(){$('stokForm').reset();$('sId').value='';$('stokBaslik').textContent='Yeni stok kartı'}
@@ -494,7 +524,11 @@ $('rTur').onchange=()=>{$('rMus').value='';filtreDoldur();raporYukle()};
 $('rMus').onchange=()=>raporYukle();
 async function aralikCek(t,sel,a,b,f){let out=[],i=0;for(;;){let q=sb.from(t).select(sel).gte('tarih',a).lte('tarih',b);if(f)q=f(q);const{data,error}=await q.order('id').range(i,i+999);if(error)throw error;out.push(...data);if(data.length<1000)break;i+=1000}return out}
 async function tedarikciCek(){const{data,error}=await sb.from('alis_fatura').select('tedarikci').limit(10000);if(error)throw error;R.tedarikciler=[...new Set((data||[]).map(x=>(x.tedarikci||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'))}
-function filtreDoldur(){const sel=$('rMus'),v=sel.value;
+function urunFiltreDoldur(){const sel=$('rUrunF'),v=sel.value;
+ sel.innerHTML='<option value="">Tüm ürünler</option>'+D.stok.map(s=>`<option value="id:${s.id}">${esc(s.ad)} · ${skod(s.id)}${s.barkod?' · '+esc(s.barkod):''}</option>`).join('');
+ sel.value=[...sel.options].some(o=>o.value===v)?v:''}
+$('rUrunF').onchange=()=>raporYukle();
+function filtreDoldur(){urunFiltreDoldur();const sel=$('rMus'),v=sel.value;
  if(alisMi()){$('rMusLbl').textContent='Tedarikçi';const tl2=[...new Set([...(R.tedarikciler||[]),...D.tedarikci.map(d=>d.ad)])].sort((a,b)=>a.localeCompare(b,'tr'));sel.innerHTML='<option value="">Tüm tedarikçiler</option>'+tl2.map(t=>`<option value="t:${esc(t)}">${esc(t)}</option>`).join('')}
  else{$('rMusLbl').textContent='Müşteri';sel.innerHTML='<option value="">Tüm müşteriler</option><option value="p">Perakende müşteri</option>'+D.cari.map(c=>`<option value="${c.id}">${esc(c.ad+' '+c.soyad)}</option>`).join('')}
  sel.value=[...sel.options].some(o=>o.value===v)?v:''}
@@ -524,15 +558,19 @@ async function raporYukle(){
   if(alis){
    const tf=mv?q=>q.eq('tedarikci',mv.slice(2)):null;
    const[al,st]=await Promise.all([aralikCek('alis_fatura','id,no,tarih,tedarikci,toplam,alis_satir(stok_id,barkod,ad,miktar,fiyat)',a,b,tf),mv?Promise.resolve(null):aralikCek('satis','id,toplam',a,b)]);
-   alisRapor(al,st,a,b,mv);
+   const uf=$('rUrunF').value;
+   alisRapor(uf?urunSuz(al,'alis_satir',uf):al,uf?null:st,a,b,mv);
   }else{
    const musF=mv===''?null:mv==='p'?q=>q.is('cari_id',null):q=>q.eq('cari_id',+mv);
    const[sat,ali]=await Promise.all([aralikCek('satis','id,tarih,cari_id,cari_ad,cari_tc,cari_tel,cari_adres,notlar,toplam,satis_satir(stok_id,barkod,ad,miktar,fiyat,maliyet)',a,b,musF),mv?Promise.resolve(null):aralikCek('alis_fatura','id,toplam',a,b)]);
-   satisRapor(sat,ali,a,b,mv);
+   const uf=$('rUrunF').value;
+   satisRapor(uf?urunSuz(sat,'satis_satir',uf):sat,uf?null:ali,a,b,mv);
   }
  }catch(e){$('rOzet').innerHTML='';msg('rMsg','Rapor alınamadı: '+hata(e),false)}
 }
 
+function urunSuz(L,alan,uf){return L.map(x=>{const st=(x[alan]||[]).filter(r=>urunKey(r)===uf);return{...x,[alan]:st,toplam:st.reduce((t,r)=>t+Number(r.miktar)*Number(r.fiyat),0)}}).filter(x=>x[alan].length)}
+function urunFiltreNotu(){const uf=$('rUrunF');return uf.value?`Ürün filtresi açık (${uf.options[uf.selectedIndex].text}): tutarlar yalnızca bu ürünün satırlarını kapsar. `:''}
 function satisRapor(sat,ali,a,b,mv){
  const alisFiyat={};D.stok.forEach(s=>alisFiyat['id:'+s.id]=s.alis);
  let ciro=0,adet=0,maliyet=0,eksik=0;const gun={},urun={},mus={};
@@ -553,7 +591,7 @@ function satisRapor(sat,ali,a,b,mv){
  $('rMusHead').innerHTML='<tr><th>Müşteri</th><th class="n">Fiş</th><th class="n">Ciro</th></tr>';
  $('rMusteri').innerHTML=ml.length?ml.slice(0,20).map(m=>`<tr class="tik" data-mk="${esc(m.k)}"><td>${esc(m.ad)}</td><td class="n">${m.fis}</td><td class="n">${tl(m.ciro)}</td></tr>`).join(''):'<tr><td colspan="3" style="color:var(--mut)">Satış yok.</td></tr>';
  R.liste=[...sat].sort((x,y)=>y.tarih<x.tarih?-1:y.tarih>x.tarih?1:y.id-x.id);R.sayfa=0;listeCiz();
- $('rNot').textContent=(R.urun.length>20||ml.length>20?'Listelerde ilk 20 kayıt gösteriliyor; ürünlerin tamamı Excel dosyasında. ':'')+(eksik?`${eksik} satış satırında maliyet kaydı bulunmadığı için kâr, ürünün güncel alış fiyatıyla yaklaşık hesaplandı.`:'');
+ $('rNot').textContent=urunFiltreNotu()+(R.urun.length>20||ml.length>20?'Listelerde ilk 20 kayıt gösteriliyor; ürünlerin tamamı Excel dosyasında. ':'')+(eksik?`${eksik} satış satırında maliyet kaydı bulunmadığı için kâr, ürünün güncel alış fiyatıyla yaklaşık hesaplandı.`:'');
 }
 
 function alisRapor(al,st,a,b,mv){
@@ -573,7 +611,7 @@ function alisRapor(al,st,a,b,mv){
  $('rMusHead').innerHTML='<tr><th>Tedarikçi</th><th class="n">Fatura</th><th class="n">Tutar</th></tr>';
  $('rMusteri').innerHTML=tl_.length?tl_.slice(0,20).map(m=>`<tr class="${m.k?'tik':''}" data-mk="${esc(m.k)}"><td>${esc(m.ad)}</td><td class="n">${m.fis}</td><td class="n">${tl(m.tutar)}</td></tr>`).join(''):'<tr><td colspan="3" style="color:var(--mut)">Alış yok.</td></tr>';
  R.liste=[...al].sort((x,y)=>y.tarih<x.tarih?-1:y.tarih>x.tarih?1:y.id-x.id);R.sayfa=0;listeCiz();
- $('rNot').textContent=R.urun.length>20||tl_.length>20?'Listelerde ilk 20 kayıt gösteriliyor; ürünlerin tamamı Excel dosyasında.':'';
+ $('rNot').textContent=urunFiltreNotu()+(R.urun.length>20||tl_.length>20?'Listelerde ilk 20 kayıt gösteriliyor; ürünlerin tamamı Excel dosyasında.':'');
 }
 
 $('rMusteri').onclick=e=>{const tr=e.target.closest('tr[data-mk]');if(!tr||!tr.dataset.mk)return;$('rMus').value=tr.dataset.mk;raporYukle();scrollTo({top:0,behavior:'smooth'})};
@@ -590,7 +628,7 @@ function listeCiz(){
 $('rOnce').onclick=()=>{if(R.sayfa>0){R.sayfa--;listeCiz()}};
 $('rSonra').onclick=()=>{if((R.sayfa+1)*SAYFA<(R.liste||[]).length){R.sayfa++;listeCiz()}};
 $('rSatis').onclick=e=>{const id=e.target.dataset.rpr;if(id)yazdir(R.liste.find(x=>String(x.id)===id))};
-document.addEventListener('keydown',e=>{if(!$('rapor').classList.contains('on')||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))return;if(e.key==='ArrowLeft')$('rOnce').click();if(e.key==='ArrowRight')$('rSonra').click()});
+document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))return;const p=$('rapor').classList.contains('on')?'r':$('gecmis').classList.contains('on')?'g':null;if(!p)return;if(e.key==='ArrowLeft')$(p+'Once').click();if(e.key==='ArrowRight')$(p+'Sonra').click()});
 $('rCsv').onclick=()=>{
  if(!R.urun.length)return msg('rMsg','Aktarılacak kayıt yok.',false);
  const n=v=>String(Number(v).toFixed(2)).replace('.',','),c=v=>'"'+String(v).replace(/"/g,'""')+'"',dh=$('rKdv').value==='dahil',alis=R.tur==='alis';
