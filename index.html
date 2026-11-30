@@ -249,6 +249,10 @@ tr.tik{cursor:pointer}tr.tik:hover td{background:var(--pri2)}
   <div class="scroll"><table id="rSatisTbl"><thead id="rListeHead"></thead><tbody id="rSatis"></tbody></table></div>
   <div class="pager"><button class="g" id="rOnce" aria-label="Daha yeni kayıtlar">‹</button><span id="rSayfa"></span><button class="g" id="rSonra" aria-label="Daha eski kayıtlar">›</button></div>
  </div>
+ <div class="card" id="rHareketKart" style="display:none"><h2>Elle stok girişleri</h2>
+  <p style="margin:-8px 0 8px;color:var(--mut);font-size:13px">Stok kartından girilen açılış ve düzeltmeler. Faturası olmadığı için KDV'ye katılmaz; tutar, girildiği andaki alış fiyatıyla hesaplanır.</p>
+  <div class="scroll"><table><thead><tr><th>Tarih</th><th>Ürün</th><th>Tür</th><th class="n">Adet</th><th class="n">Birim maliyet</th><th class="n">Tutar</th></tr></thead><tbody id="rHareket"></tbody></table></div>
+ </div>
  <p id="rNot" style="color:var(--mut);font-size:13px"></p>
 </section>
 
@@ -570,10 +574,10 @@ async function raporYukle(){
   if(alis&&!R.tedarikciler){await tedarikciCek();filtreDoldur()}
   const mv=$('rMus').value;musKartCiz(mv);
   if(alis){
-   const tf=mv?q=>q.eq('tedarikci',mv.slice(2)):null;
-   const[al,st]=await Promise.all([aralikCek('alis_fatura','id,no,tarih,tedarikci,toplam,alis_satir(stok_id,barkod,ad,miktar,fiyat)',a,b,tf),mv?Promise.resolve(null):aralikCek('satis','id,toplam',a,b)]);
-   const uf=$('rUrunF').value;
-   alisRapor(uf?urunSuz(al,'alis_satir',uf):al,uf?null:st,a,b,mv);
+   const tf=mv?q=>q.eq('tedarikci',mv.slice(2)):null,uf=$('rUrunF').value;
+   const[al,st,hr]=await Promise.all([aralikCek('alis_fatura','id,no,tarih,tedarikci,toplam,alis_satir(stok_id,barkod,ad,miktar,fiyat)',a,b,tf),mv?Promise.resolve(null):aralikCek('satis','id,toplam',a,b),
+    mv?Promise.resolve(null):aralikCek('stok_hareket','id,tarih,stok_id,barkod,ad,miktar,birim_maliyet,tur,aciklama',a,b,uf?q=>q.eq('stok_id',+uf.slice(3)):null).catch(()=>null)]);
+   alisRapor(uf?urunSuz(al,'alis_satir',uf):al,uf?null:st,a,b,mv,hr);
   }else{
    const musF=mv===''?null:mv==='p'?q=>q.is('cari_id',null):q=>q.eq('cari_id',+mv);
    const[sat,ali]=await Promise.all([aralikCek('satis','id,tarih,cari_id,cari_ad,cari_tc,cari_tel,cari_adres,notlar,toplam,satis_satir(stok_id,barkod,ad,miktar,fiyat,maliyet)',a,b,musF),mv?Promise.resolve(null):aralikCek('alis_fatura','id,toplam',a,b)]);
@@ -585,7 +589,10 @@ async function raporYukle(){
 
 function urunSuz(L,alan,uf){return L.map(x=>{const st=(x[alan]||[]).filter(r=>urunKey(r)===uf);return{...x,[alan]:st,toplam:st.reduce((t,r)=>t+Number(r.miktar)*Number(r.fiyat),0)}}).filter(x=>x[alan].length)}
 function urunFiltreNotu(){const uf=$('rUrunF');return uf.value?`Ürün filtresi açık (${uf.options[uf.selectedIndex].text}): tutarlar yalnızca bu ürünün satırlarını kapsar. `:''}
-function satisRapor(sat,ali,a,b,mv){
+function hareketCiz(hr){const k=$('rHareketKart');if(!hr||!hr.length){k.style.display='none';return}k.style.display='block';
+ const L=[...hr].sort((x,y)=>y.tarih<x.tarih?-1:y.tarih>x.tarih?1:y.id-x.id);
+ $('rHareket').innerHTML=L.map(x=>`<tr><td>${trTarih(x.tarih)}</td><td>${esc(x.ad)}<br><small style="color:var(--mut)">${esc([skod(x.stok_id),x.barkod].filter(Boolean).join(' · '))}</small></td><td>${x.tur==='acilis'?'Açılış':x.miktar>0?'Ekleme':'Düşme'}</td><td class="n ${x.miktar<0?'neg':''}">${x.miktar>0?'+':''}${x.miktar}</td><td class="n">${tl(x.birim_maliyet)}</td><td class="n ${x.miktar<0?'neg':''}">${tl(x.miktar*Number(x.birim_maliyet))}</td></tr>`).join('')}
+function satisRapor(sat,ali,a,b,mv){$('rHareketKart').style.display='none';
  const alisFiyat={};D.stok.forEach(s=>alisFiyat['id:'+s.id]=s.alis);
  let ciro=0,adet=0,maliyet=0,eksik=0;const gun={},urun={},mus={};
  for(const x of sat){const t=Number(x.toplam);ciro+=t;const g=gunAnahtar(x.tarih,a,b);gun[g]=(gun[g]||0)+t;
@@ -608,14 +615,16 @@ function satisRapor(sat,ali,a,b,mv){
  $('rNot').textContent=urunFiltreNotu()+(R.urun.length>20||ml.length>20?'Listelerde ilk 20 kayıt gösteriliyor; ürünlerin tamamı Excel dosyasında. ':'')+(eksik?`${eksik} satış satırında maliyet kaydı bulunmadığı için kâr, ürünün güncel alış fiyatıyla yaklaşık hesaplandı.`:'');
 }
 
-function alisRapor(al,st,a,b,mv){
+function alisRapor(al,st,a,b,mv,hr){
  let top=0,adet=0;const gun={},urun={},ted={};
  for(const x of al){const t=Number(x.toplam);top+=t;const g=gunAnahtar(x.tarih,a,b);gun[g]=(gun[g]||0)+t;
   const tn=(x.tedarikci||'').trim(),tk=tn?'t:'+tn:'';const m=ted[tk]||(ted[tk]={k:tk,ad:tn||'(belirtilmemiş)',fis:0,tutar:0});m.fis++;m.tutar+=t;
   for(const r of x.alis_satir||[]){const q=Number(r.miktar),f=Number(r.fiyat);adet+=q;const uk=urunKey(r),u=urun[uk]||(urun[uk]={barkod:r.barkod||'',kod:skod(r.stok_id),ad:r.ad,adet:0,ciro:0});u.adet+=q;u.ciro+=q*f}}
  let h=kart('Alış toplamı',tl(top),`${trTarih(a)} – ${trTarih(b)}`)+kart('Alış KDV\'si (%20)',tl(kdvHesap(top)),kdvAlt(top))+kart('Fatura sayısı',al.length,al.length?'Ortalama '+tl(top/al.length):'')+kart('Alınan ürün adedi',adet);
+ if(hr&&hr.length){const ht=hr.reduce((t,x)=>t+x.miktar*Number(x.birim_maliyet),0),ha=hr.reduce((t,x)=>t+x.miktar,0);
+  h+=kart('Elle stok girişi',tl(ht),`${ha} adet · açılış ve düzeltmeler`)+kart('Toplam stok maliyeti',tl(top+ht),'Faturalı alış + elle giriş')}
  if(st){const sc=st.reduce((s,x)=>s+Number(x.toplam),0),fark=kdvHesap(sc)-kdvHesap(top);h+=kart('Aynı dönem satış',tl(sc),st.length+' fiş')+kdvFarkKart(fark)}
- $('rOzet').innerHTML=h;grafikCiz(gun,'alış');
+ $('rOzet').innerHTML=h;grafikCiz(gun,'alış');hareketCiz(hr);
  R.urun=Object.values(urun).sort((x,y)=>y.ciro-x.ciro);R.a=a;R.b=b;R.tur='alis';
  $('rT1').textContent='En çok alınan ürünler';
  $('rUrunHead').innerHTML='<tr><th>Ürün</th><th class="n">Adet</th><th class="n">Tutar</th><th class="n">KDV %20</th></tr>';
@@ -657,7 +666,7 @@ $('ayarForm').onsubmit=async e=>{e.preventDefault();
  const v={firma:$('fAd').value.trim(),adres:$('fAdres').value.trim(),tel:$('fTel').value.trim()};
  const{error}=await sb.from('ayar').update(v).eq('id',1);if(error)return msg('fMsg',hata(error),false);D.ayar=v;msg('fMsg','Fiş bilgileri kaydedildi.')};
 $('yedekAl').onclick=async()=>{
- try{const t=['stok','cari','tedarikci','alis_fatura','alis_satir','satis','satis_satir','ayar'];const v={};for(const x of t)v[x]=await hepsi(x,'id');
+ try{const t=['stok','stok_hareket','cari','tedarikci','alis_fatura','alis_satir','satis','satis_satir','ayar'];const v={};for(const x of t)v[x]=await hepsi(x,'id');
   const b=new Blob([JSON.stringify(v,null,1)],{type:'application/json'});const l=document.createElement('a');l.href=URL.createObjectURL(b);l.download='stok_yedek_'+bugun()+'.json';document.body.appendChild(l);l.click();l.remove();msg('yMsg','Yedek indirildi.')}
  catch(e){msg('yMsg',hata(e),false)}};
 
