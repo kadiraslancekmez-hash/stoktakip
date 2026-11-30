@@ -65,6 +65,16 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .urunler{color:var(--mut);font-size:13px;max-width:320px}
 tr.tik{cursor:pointer}tr.tik:hover td{background:var(--pri2)}
 .mkart{display:none;border-left:4px solid var(--pri);border-radius:0;background:#fff;padding:12px 16px;margin-bottom:16px}
+.ekle-satir{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,.8fr) minmax(0,1fr) auto;gap:10px;align-items:end;margin-top:14px}
+.ekle-satir button{min-height:44px}
+.stokbilgi{font-size:13px;color:var(--mut);margin-top:6px;min-height:18px}
+.ust-satir{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}
+.filtre{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:end}
+.filtre .b{min-height:44px}
+.stats.dz{grid-template-columns:repeat(var(--k,4),minmax(0,1fr))}
+button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:900px){.filtre{grid-template-columns:repeat(2,minmax(0,1fr))}.stats.dz{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.ekle-satir{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ekle-satir>:first-child{grid-column:1/-1}.ekle-satir button{grid-column:1/-1}.ust-satir{grid-template-columns:minmax(0,1fr)}}
 .p-head{display:flex;justify-content:space-between;gap:10px;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:8px}
 .p-head h3{margin:0;font-size:15pt}.p-box{margin:6px 0 10px;font-size:10pt}
 .p-tot{text-align:right;font-size:13pt;font-weight:700;margin-top:8px}
@@ -74,7 +84,7 @@ tr.tik{cursor:pointer}tr.tik:hover td{background:var(--pri2)}
  :is(#rSatisTbl,#gTbl) thead{display:none}
  :is(#rSatisTbl,#gTbl) tr{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
  :is(#rSatisTbl,#gTbl) td{border:0;padding:1px 0;text-align:left}
- :is(#rSatisTbl,#gTbl) .c-no{grid-area:1/1;font-weight:600}:is(#rSatisTbl,#gTbl) .c-no::before{content:"Fiş #"}:is(#rSatisTbl,#gTbl).alisliste .c-no::before{content:"Fatura: "}
+ :is(#rSatisTbl,#gTbl) .c-no{grid-area:1/1;font-weight:600}:is(#rSatisTbl,#gTbl) .c-no::before{content:"Fiş #"}:is(#rSatisTbl,#gTbl).alisliste .c-no::before{content:""}
  :is(#rSatisTbl,#gTbl) .c-tut{grid-area:1/2;text-align:right;font-weight:600}
  :is(#rSatisTbl,#gTbl) .c-tarih{grid-area:2/1;color:var(--mut);font-size:13px}
  :is(#rSatisTbl,#gTbl) .c-btn{grid-area:2/2/5/3;align-self:end;text-align:right}
@@ -186,15 +196,16 @@ tr.tik{cursor:pointer}tr.tik:hover td{background:var(--pri2)}
  <div class="card"><h2>Alış faturası (stok girişi)</h2>
   <div class="grid">
    <div><label for="aTed">Tedarikçi</label><div style="display:flex;gap:8px"><select id="aTed"></select><button type="button" class="g" id="aYeniTed" title="Yeni tedarikçi ekle" style="flex:none">+ Yeni</button></div></div>
-   <div><label for="aNo">Fatura no</label><input id="aNo"></div>
+   <div><label for="aNo">Tedarikçinin fatura no (isteğe bağlı)</label><input id="aNo" placeholder="Kayıt no (AF-…) otomatik verilir"></div>
    <div><label for="aTarih">Tarih</label><input id="aTarih" type="date"></div>
   </div>
-  <div class="row">
-   <div style="flex:2 1 220px"><label for="aBarkod">Barkod, stok kodu veya ürün adı (Enter)</label><input id="aBarkod" list="urunDl" autocomplete="off"><div id="aStokBilgi" style="font-size:13px;color:var(--mut);margin-top:4px;min-height:18px"></div></div>
-   <div style="flex:1 1 90px"><label for="aMiktar">Miktar</label><input id="aMiktar" type="number" inputmode="numeric" min="1" value="1"></div>
-   <div style="flex:1 1 110px"><label for="aFiyat">Birim alış (₺)</label><input id="aFiyat" type="number" inputmode="decimal" step="0.01" min="0"></div>
+  <div class="ekle-satir">
+   <div><label for="aBarkod">Barkod, stok kodu veya ürün adı (Enter)</label><input id="aBarkod" list="urunDl" autocomplete="off"></div>
+   <div><label for="aMiktar">Miktar</label><input id="aMiktar" type="number" inputmode="numeric" min="1" value="1"></div>
+   <div><label for="aFiyat">Birim alış (₺)</label><input id="aFiyat" type="number" inputmode="decimal" step="0.01" min="0"></div>
    <button class="g" id="aEkle">Satır ekle</button>
   </div>
+  <div id="aStokBilgi" class="stokbilgi"></div>
   <div class="scroll" style="margin-top:14px"><table><thead><tr><th>Kod</th><th>Ürün</th><th class="n">Miktar</th><th class="n">Birim</th><th class="n">Tutar</th><th></th></tr></thead><tbody id="aSatir"></tbody></table></div>
   <div class="tot" id="aTop">Toplam: 0,00 ₺</div>
   <div class="row"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="aGuncelle" checked style="width:auto"> Stok kartındaki alış fiyatını güncelle</label></div>
@@ -205,17 +216,18 @@ tr.tik{cursor:pointer}tr.tik:hover td{background:var(--pri2)}
 
 <section id="satis">
  <div class="card"><h2>Satış</h2>
-  <div class="grid">
+  <div class="ust-satir">
    <div><label for="tCari">Müşteri (cari)</label><select id="tCari"></select></div>
    <div><label for="tTarih">Tarih</label><input id="tTarih" type="date"></div>
-   <div style="grid-column:1/-1"><label for="tNot">Not (isteğe bağlı, fişe basılmaz)</label><textarea id="tNot" rows="2" placeholder="Örn. kalan ödemeyi cuma getirecek, ürünü yarın teslim alacak…"></textarea></div>
   </div>
-  <div class="row">
-   <div style="flex:2 1 220px"><label for="tBarkod">Barkod, stok kodu veya ürün adı (Enter)</label><input id="tBarkod" list="urunDl" autocomplete="off"><div id="tStokBilgi" style="font-size:13px;color:var(--mut);margin-top:4px;min-height:18px"></div></div>
-   <div style="flex:1 1 90px"><label for="tMiktar">Miktar</label><input id="tMiktar" type="number" inputmode="numeric" min="1" value="1"></div>
-   <div style="flex:1 1 110px"><label for="tFiyat">Birim satış (₺)</label><input id="tFiyat" type="number" inputmode="decimal" step="0.01" min="0"></div>
+  <div style="margin-top:12px"><label for="tNot">Not (isteğe bağlı, fişe basılmaz)</label><textarea id="tNot" rows="2" placeholder="Örn. kalan ödemeyi cuma getirecek, ürünü yarın teslim alacak…"></textarea></div>
+  <div class="ekle-satir">
+   <div><label for="tBarkod">Barkod, stok kodu veya ürün adı (Enter)</label><input id="tBarkod" list="urunDl" autocomplete="off"></div>
+   <div><label for="tMiktar">Miktar</label><input id="tMiktar" type="number" inputmode="numeric" min="1" value="1"></div>
+   <div><label for="tFiyat">Birim satış (₺)</label><input id="tFiyat" type="number" inputmode="decimal" step="0.01" min="0"></div>
    <button class="g" id="tEkle">Satır ekle</button>
   </div>
+  <div id="tStokBilgi" class="stokbilgi"></div>
   <div class="scroll" style="margin-top:14px"><table><thead><tr><th>Kod</th><th>Ürün</th><th class="n">Miktar</th><th class="n">Birim</th><th class="n">Tutar</th><th></th></tr></thead><tbody id="tSatir"></tbody></table></div>
   <div class="tot" id="tTop">Toplam: 0,00 ₺</div>
   <div class="row"><button class="b" id="tKaydet">Satışı tamamla</button><button class="g" id="tYazdir" disabled style="min-height:44px">Fişi yazdır</button><span id="tSonFis" style="color:var(--mut);font-size:13px"></span></div>
@@ -225,20 +237,20 @@ tr.tik{cursor:pointer}tr.tik:hover td{background:var(--pri2)}
 
 <section id="rapor">
  <div class="card">
-  <div class="row" style="margin:0">
-   <div style="flex:1 1 150px"><label for="rTur">Rapor</label><select id="rTur"><option value="satis">Satışlar</option><option value="alis">Alışlar</option></select></div>
-   <div style="flex:1 1 150px"><label for="rDonem">Dönem</label><select id="rDonem"><option value="bugun">Bugün</option><option value="dun">Dün</option><option value="hafta">Bu hafta</option><option value="ay" selected>Bu ay</option><option value="gecenay">Geçen ay</option><option value="yil">Bu yıl</option><option value="tum">Tüm zamanlar</option><option value="ozel">Özel aralık</option></select></div>
-   <div style="flex:1 1 200px"><label for="rMus" id="rMusLbl">Müşteri</label><select id="rMus"><option value="">Tüm müşteriler</option></select></div>
-   <div style="flex:1 1 200px"><label for="rUrunF">Ürün</label><select id="rUrunF"><option value="">Tüm ürünler</option></select></div>
-   <div style="flex:1 1 140px"><label for="rBas">Başlangıç</label><input id="rBas" type="date"></div>
-   <div style="flex:1 1 140px"><label for="rBit">Bitiş</label><input id="rBit" type="date"></div>
-   <div style="flex:1 1 160px"><label for="rKdv">Fiyatlar (KDV %20)</label><select id="rKdv"><option value="dahil">KDV dahil</option><option value="haric">KDV hariç</option></select></div>
-   <button class="b" id="rGoster">Göster</button>
+  <div class="filtre">
+   <div><label for="rTur">Rapor</label><select id="rTur"><option value="satis">Satışlar</option><option value="alis">Alışlar</option></select></div>
+   <div><label for="rDonem">Dönem</label><select id="rDonem"><option value="bugun">Bugün</option><option value="dun">Dün</option><option value="hafta">Bu hafta</option><option value="ay" selected>Bu ay</option><option value="gecenay">Geçen ay</option><option value="yil">Bu yıl</option><option value="tum">Tüm zamanlar</option><option value="ozel">Özel aralık</option></select></div>
+   <div><label for="rMus" id="rMusLbl">Müşteri</label><select id="rMus"><option value="">Tüm müşteriler</option></select></div>
+   <div><label for="rUrunF">Ürün</label><select id="rUrunF"><option value="">Tüm ürünler</option></select></div>
+   <div><label for="rBas">Başlangıç</label><input id="rBas" type="date"></div>
+   <div><label for="rBit">Bitiş</label><input id="rBit" type="date"></div>
+   <div><label for="rKdv">Fiyatlar (KDV %20)</label><select id="rKdv"><option value="dahil">KDV dahil</option><option value="haric">KDV hariç</option></select></div>
+   <div style="display:flex;align-items:end"><button class="b" id="rGoster" style="width:100%">Göster</button></div>
   </div>
   <div class="msg" id="rMsg"></div>
  </div>
  <div class="mkart" id="rMusKart"></div>
- <div class="stats" id="rOzet"></div>
+ <div class="stats dz" id="rOzet"></div>
  <div class="card"><h2 id="rGrafikBaslik">Günlük satış</h2><div class="bars" id="rGrafik"></div></div>
  <div class="cols">
   <div class="card"><h2 id="rT1">En çok satan ürünler</h2><div class="scroll"><table><thead id="rUrunHead"></thead><tbody id="rUrun"></tbody></table></div>
@@ -341,6 +353,8 @@ function goster(s){document.querySelectorAll('section').forEach(x=>x.classList.t
 $('nav').addEventListener('click',e=>{if(e.target.dataset.s)goster(e.target.dataset.s)});
 
 const kucuk=v=>String(v??'').trim().toLocaleLowerCase('tr');
+const afkod=id=>id==null?'':'AF-'+String(id).padStart(4,'0');
+const afHucre=x=>`<span style="font-family:ui-monospace,Consolas,monospace;font-size:13px;font-weight:600">${esc(afkod(x.id))}</span>${x.no?`<br><small style="color:var(--mut);font-weight:400">Fatura no: ${esc(x.no)}</small>`:''}`;
 const skod=id=>id==null?'':'SK-'+String(id).padStart(4,'0');
 const urunBul=v=>{v=kucuk(v);if(!v)return null;const m=v.match(/^sk-?0*(\d+)$/);
  return D.stok.find(s=>s.barkod&&kucuk(s.barkod)===v)||(m&&D.stok.find(s=>s.id===+m[1]))||D.stok.find(s=>kucuk(s.ad)===v)};
@@ -386,10 +400,10 @@ async function gecmisYukle(){
  G.veri=data;G.top=count||0;D.gecmis=alis?[]:data;
  $('gBaslik').textContent=(alis?'Alış faturaları':'Satışlar')+(a||b?` · ${a?trTarih(a):'…'} – ${b?trTarih(b):'…'}`:'');
  $('gTbl').classList.toggle('alisliste',alis);
- $('gHead').innerHTML=alis?'<tr><th>Fatura no</th><th>Tarih</th><th>Tedarikçi</th><th>Ürünler</th><th class="n">Tutar</th></tr>':'<tr><th>Fiş no</th><th>Tarih</th><th>Müşteri</th><th>Ürünler</th><th>Not</th><th class="n">Tutar</th><th></th></tr>';
+ $('gHead').innerHTML=alis?'<tr><th>Kayıt no</th><th>Tarih</th><th>Tedarikçi</th><th>Ürünler</th><th class="n">Tutar</th></tr>':'<tr><th>Fiş no</th><th>Tarih</th><th>Müşteri</th><th>Ürünler</th><th>Not</th><th class="n">Tutar</th><th></th></tr>';
  const ur=L=>(L||[]).map(r=>`${r.ad} ×${r.miktar}`).join(', ');
  $('gSatis').innerHTML=data.length?data.map(x=>alis
-  ?`<tr><td class="c-no">${esc(x.no||'-')}</td><td class="c-tarih">${trTarih(x.tarih)}</td><td class="c-mus">${esc(x.tedarikci||'-')}</td><td class="urunler c-urun">${esc(ur(x.alis_satir))}</td><td class="n c-tut">${tl(x.toplam)}</td></tr>`
+  ?`<tr><td class="c-no">${afHucre(x)}</td><td class="c-tarih">${trTarih(x.tarih)}</td><td class="c-mus">${esc(x.tedarikci||'-')}</td><td class="urunler c-urun">${esc(ur(x.alis_satir))}</td><td class="n c-tut">${tl(x.toplam)}</td></tr>`
   :`<tr><td class="c-no">${x.id}</td><td class="c-tarih">${trTarih(x.tarih)}</td><td class="c-mus">${esc(x.cari_ad)}</td><td class="urunler c-urun">${esc(ur(x.satis_satir))}</td><td class="c-not" style="max-width:220px;white-space:pre-wrap;color:var(--mut)">${x.notlar?'Not: '+esc(x.notlar):''}</td><td class="n c-tut">${tl(x.toplam)}</td><td class="n c-btn"><button class="g" data-pr="${x.id}">Yazdır</button></td></tr>`).join('')
   :`<tr><td colspan="7" style="color:var(--mut)">${a||b?'Bu tarih aralığında kayıt yok.':'Henüz kayıt yok.'}</td></tr>`;
  $('gSayfa').textContent=G.top?`${bas+1}–${Math.min(bas+G_SAYFA,G.top)} / ${G.top}`:'0 / 0';
@@ -485,10 +499,10 @@ function sepetCiz(k){const L=sepet[k];
 $('aKaydet').onclick=async()=>{
  if(!sepet.a.length)return msg('aMsg','Faturada satır yok.',false);
  mesgul(true);
- const{error}=await sb.rpc('alis_kaydet',{p_no:$('aNo').value.trim(),p_tarih:$('aTarih').value||bugun(),p_tedarikci_id:$('aTed').value?+$('aTed').value:null,p_satirlar:sepet.a.map(r=>({stok_id:r.stok_id,miktar:r.miktar,fiyat:r.fiyat})),p_fiyat_guncelle:$('aGuncelle').checked});
+ const{data:afId,error}=await sb.rpc('alis_kaydet',{p_no:$('aNo').value.trim(),p_tarih:$('aTarih').value||bugun(),p_tedarikci_id:$('aTed').value?+$('aTed').value:null,p_satirlar:sepet.a.map(r=>({stok_id:r.stok_id,miktar:r.miktar,fiyat:r.fiyat})),p_fiyat_guncelle:$('aGuncelle').checked});
  mesgul(false);
  if(error)return msg('aMsg',hata(error),false);
- sepet.a=[];$('aNo').value='';$('aTed').value='';R.tedarikciler=null;msg('aMsg','Alış faturası kaydedildi, stoklar güncellendi.');yukle()};
+ sepet.a=[];$('aNo').value='';$('aTed').value='';R.tedarikciler=null;msg('aMsg',`Alış faturası ${afkod(afId)} kaydedildi, stoklar güncellendi.`);yukle()};
 
 $('tKaydet').onclick=async()=>{
  if(!sepet.t.length)return msg('tMsg','Satışta ürün yok.',false);
@@ -550,8 +564,9 @@ function filtreDoldur(){urunFiltreDoldur();const sel=$('rMus'),v=sel.value;
  else{$('rMusLbl').textContent='Müşteri';sel.innerHTML='<option value="">Tüm müşteriler</option><option value="p">Perakende müşteri</option>'+D.cari.map(c=>`<option value="${c.id}">${esc(c.ad+' '+c.soyad)}</option>`).join('')}
  sel.value=[...sel.options].some(o=>o.value===v)?v:''}
 const kart=(t,v,alt,cl='')=>`<div class="stat"><span>${t}</span><b class="${cl}">${v}</b>${alt?`<small>${alt}</small>`:''}</div>`;
-const kdvFarkKart=f=>kart('KDV farkı (satış − alış)',tl(f),(f<0?'Eksi: devreden KDV':'Ödenecek KDV')+' · tahmini, resmi beyan yerine geçmez');
+const kdvFarkKart=f=>kart('KDV farkı (satış − alış)',tl(f),(f<0?'Devreden KDV':'Ödenecek KDV')+' · tahmini');
 const yuzde=v=>'%'+v.toLocaleString('tr-TR',{maximumFractionDigits:1});
+function kartDuzen(){const el=$('rOzet'),n=el.children.length;el.style.setProperty('--k',n<=4?Math.max(n,1):Math.ceil(n/2))}
 function grafikCiz(gun,ne){const gk=Object.keys(gun).sort(),mx=Math.max(1,...Object.values(gun)),ay=gk.length&&gk[0].length===7;
  $('rGrafikBaslik').textContent=(ay?'Aylık ':'Günlük ')+ne;
  $('rGrafik').innerHTML=gk.length?gk.map(k=>`<div><span>${ay?k.split('-').reverse().join('.'):trTarih(k).slice(0,5)}</span><i style="width:${(gun[k]/mx*100).toFixed(1)}%"></i><b>${tl(gun[k])}</b></div>`).join(''):'<p style="color:var(--mut);margin:0">Bu dönemde kayıt yok.</p>'}
@@ -602,7 +617,7 @@ function satisRapor(sat,ali,a,b,mv){$('rHareketKart').style.display='none';
  const kar=ciro-maliyet;
  let h=kart('Satış cirosu',tl(ciro),`${trTarih(a)} – ${trTarih(b)}`)+kart('KDV (%20)',tl(kdvHesap(ciro)),kdvAlt(ciro))+kart('Fiş sayısı',sat.length,sat.length?'Ortalama '+tl(ciro/sat.length):'')+kart('Satılan ürün adedi',adet)+kart('Brüt kâr',tl(kar),'Marj '+yuzde(ciro?kar/ciro*100:0),kar<0?'neg':'pos');
  if(ali){const at=ali.reduce((s,x)=>s+Number(x.toplam),0),fark=kdvHesap(ciro)-kdvHesap(at);h+=kart('Alış faturaları',tl(at),ali.length+' fatura')+kdvFarkKart(fark)}
- $('rOzet').innerHTML=h;grafikCiz(gun,'satış');
+ $('rOzet').innerHTML=h;kartDuzen();grafikCiz(gun,'satış');
  R.urun=Object.values(urun).sort((x,y)=>y.ciro-x.ciro);R.a=a;R.b=b;R.tur='satis';
  $('rT1').textContent='En çok satan ürünler';
  $('rUrunHead').innerHTML='<tr><th>Ürün</th><th class="n">Adet</th><th class="n">Ciro</th><th class="n">KDV %20</th><th class="n">Brüt kâr</th></tr>';
@@ -624,7 +639,7 @@ function alisRapor(al,st,a,b,mv,hr){
  if(hr&&hr.length){const ht=hr.reduce((t,x)=>t+x.miktar*Number(x.birim_maliyet),0),ha=hr.reduce((t,x)=>t+x.miktar,0);
   h+=kart('Elle stok girişi',tl(ht),`${ha} adet · açılış ve düzeltmeler`)+kart('Toplam stok maliyeti',tl(top+ht),'Faturalı alış + elle giriş')}
  if(st){const sc=st.reduce((s,x)=>s+Number(x.toplam),0),fark=kdvHesap(sc)-kdvHesap(top);h+=kart('Aynı dönem satış',tl(sc),st.length+' fiş')+kdvFarkKart(fark)}
- $('rOzet').innerHTML=h;grafikCiz(gun,'alış');hareketCiz(hr);
+ $('rOzet').innerHTML=h;kartDuzen();grafikCiz(gun,'alış');hareketCiz(hr);
  R.urun=Object.values(urun).sort((x,y)=>y.ciro-x.ciro);R.a=a;R.b=b;R.tur='alis';
  $('rT1').textContent='En çok alınan ürünler';
  $('rUrunHead').innerHTML='<tr><th>Ürün</th><th class="n">Adet</th><th class="n">Tutar</th><th class="n">KDV %20</th></tr>';
@@ -643,9 +658,9 @@ function listeCiz(){
  const L=R.liste||[],top=L.length,bas=R.sayfa*SAYFA,parca=L.slice(bas,bas+SAYFA),alis=R.tur==='alis',mv=$('rMus').value;
  $('rSatisBaslik').textContent=alis?(mv?'Bu tedarikçinin faturaları':'Alış faturaları'):(mv?'Bu müşterinin satışları':'Satışlar');
  const tb=$('rSatisTbl');tb.classList.toggle('tekmus',!!mv);tb.classList.toggle('alisliste',alis);
- $('rListeHead').innerHTML=`<tr><th>${alis?'Fatura no':'Fiş no'}</th><th>Tarih</th><th class="c-mus">${alis?'Tedarikçi':'Müşteri'}</th><th>Ürünler</th><th class="n">Tutar</th><th></th></tr>`;
+ $('rListeHead').innerHTML=`<tr><th>${alis?'Kayıt no':'Fiş no'}</th><th>Tarih</th><th class="c-mus">${alis?'Tedarikçi':'Müşteri'}</th><th>Ürünler</th><th class="n">Tutar</th><th></th></tr>`;
  $('rSatis').innerHTML=parca.length?parca.map(x=>{const sat=alis?x.alis_satir:x.satis_satir,u=(sat||[]).map(r=>`${r.ad} ×${r.miktar}`).join(', ');
-  return`<tr><td class="c-no">${esc(alis?(x.no||'-'):x.id)}</td><td class="c-tarih">${trTarih(x.tarih)}</td><td class="c-mus">${esc(alis?(x.tedarikci||'-'):x.cari_ad)}</td><td class="urunler c-urun">${esc(u)}${!alis&&x.notlar?`<br><span style="font-style:italic;color:var(--ink)">Not: ${esc(x.notlar)}</span>`:''}</td><td class="n c-tut">${tl(x.toplam)}</td><td class="n c-btn">${alis?'':`<button class="g" data-rpr="${x.id}">Yazdır</button>`}</td></tr>`}).join(''):`<tr><td colspan="6" style="color:var(--mut)">Bu dönemde ${alis?'alış':'satış'} yok.</td></tr>`;
+  return`<tr><td class="c-no">${alis?afHucre(x):esc(x.id)}</td><td class="c-tarih">${trTarih(x.tarih)}</td><td class="c-mus">${esc(alis?(x.tedarikci||'-'):x.cari_ad)}</td><td class="urunler c-urun">${esc(u)}${!alis&&x.notlar?`<br><span style="font-style:italic;color:var(--ink)">Not: ${esc(x.notlar)}</span>`:''}</td><td class="n c-tut">${tl(x.toplam)}</td><td class="n c-btn">${alis?'':`<button class="g" data-rpr="${x.id}">Yazdır</button>`}</td></tr>`}).join(''):`<tr><td colspan="6" style="color:var(--mut)">Bu dönemde ${alis?'alış':'satış'} yok.</td></tr>`;
  $('rSayfa').textContent=top?`${bas+1}–${Math.min(bas+SAYFA,top)} / ${top}`:'0 / 0';
  $('rOnce').disabled=R.sayfa===0;$('rSonra').disabled=bas+SAYFA>=top}
 $('rOnce').onclick=()=>{if(R.sayfa>0){R.sayfa--;listeCiz()}};
