@@ -294,8 +294,13 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <div class="msg" id="fMsg"></div>
  </div>
  <div class="card"><h2>Yedek</h2>
-  <p style="margin-top:0;color:var(--mut)">Tüm verileri .json dosyası olarak indirir. Ayda bir almanız yeterli.</p>
-  <button class="g" id="yedekAl">Yedek indir</button>
+  <p style="margin-top:0;color:var(--mut)">Ayda bir iki yedeği de alıp güvenli bir yerde (bilgisayar, e-posta, Drive) saklayın.</p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))">
+   <div style="border:1px solid var(--line);border-radius:10px;padding:14px"><b>Tam yedek (.json)</b><p style="margin:6px 0 12px;color:var(--mut);font-size:14px">Geri yüklemek için kullanılır. İçini açıp okumanız gerekmez.</p><button class="g" id="yedekAl">Tam yedek indir</button></div>
+   <div style="border:1px solid var(--line);border-radius:10px;padding:14px"><b>Excel yedeği (.xlsx)</b><p style="margin:6px 0 12px;color:var(--mut);font-size:14px">Her tablo ayrı sayfada; açıp okuyabilir, kontrol edebilirsiniz.</p><button class="g" id="yedekExcel">Excel olarak indir</button></div>
+   <div style="border:1px solid #f0c4c0;border-radius:10px;padding:14px"><b style="color:var(--err)">Yedekten geri yükle</b><p style="margin:6px 0 12px;color:var(--mut);font-size:14px">Tüm veriler seçilen yedekteki haline döner. Önce mevcut verilerin yedeği otomatik indirilir.</p>
+    <label class="g" style="display:inline-flex;align-items:center;min-height:40px;padding:8px 12px;border:1px solid #f0c4c0;border-radius:8px;cursor:pointer;margin:0;color:var(--err);font-size:15px">Yedek dosyası seç (.json)<input type="file" id="yedekYukle" accept=".json,application/json" style="display:none"></label></div>
+  </div>
   <div class="msg" id="yMsg"></div>
  </div>
 </section>
@@ -680,10 +685,70 @@ function ayarDoldur(){if(document.activeElement?.closest('#ayarForm'))return;$('
 $('ayarForm').onsubmit=async e=>{e.preventDefault();
  const v={firma:$('fAd').value.trim(),adres:$('fAdres').value.trim(),tel:$('fTel').value.trim()};
  const{error}=await sb.from('ayar').update(v).eq('id',1);if(error)return msg('fMsg',hata(error),false);D.ayar=v;msg('fMsg','Fiş bilgileri kaydedildi.')};
-$('yedekAl').onclick=async()=>{
- try{const t=['stok','stok_hareket','cari','tedarikci','alis_fatura','alis_satir','satis','satis_satir','ayar'];const v={};for(const x of t)v[x]=await hepsi(x,'id');
-  const b=new Blob([JSON.stringify(v,null,1)],{type:'application/json'});const l=document.createElement('a');l.href=URL.createObjectURL(b);l.download='stok_yedek_'+bugun()+'.json';document.body.appendChild(l);l.click();l.remove();msg('yMsg','Yedek indirildi.')}
- catch(e){msg('yMsg',hata(e),false)}};
+const YEDEK_TABLOLAR=['stok','stok_hareket','cari','tedarikci','alis_fatura','alis_satir','satis','satis_satir','ayar'];
+async function yedekVeri(){const v={surum:2,tarih:new Date().toISOString()};for(const x of YEDEK_TABLOLAR)v[x]=await hepsi(x,'id');return v}
+function dosyaIndir(blob,ad){const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=ad;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(l.href),4000)}
+const saatDamga=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return`${bugun()}_${z(d.getHours())}-${z(d.getMinutes())}`};
+async function jsonYedekIndir(onEk=''){const v=await yedekVeri();dosyaIndir(new Blob([JSON.stringify(v)],{type:'application/json'}),`stok_yedek_${onEk}${saatDamga()}.json`);return v}
+$('yedekAl').onclick=async()=>{try{mesgul(true);await jsonYedekIndir();msg('yMsg','Tam yedek indirildi.')}catch(e){msg('yMsg',hata(e),false)}finally{mesgul(false)}};
+
+/* --- Excel (.xlsx) üretimi: kütüphanesiz, sıkıştırmasız zip --- */
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC_T[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zipYap(dosyalar){const te=new TextEncoder(),parcalar=[],merkez=[];let ofs=0;
+ const u16=v=>[v&255,(v>>8)&255],u32=v=>[v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255];
+ for(const[ad,icerik]of dosyalar){const a=te.encode(ad),d=te.encode(icerik),c=crc32(d);
+  const yerel=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(d.length),...u32(d.length),...u16(a.length),...u16(0)]);
+  parcalar.push(yerel,a,d);
+  merkez.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(d.length),...u32(d.length),...u16(a.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(ofs)]),a);
+  ofs+=yerel.length+a.length+d.length}
+ const mBoy=merkez.reduce((t,x)=>t+x.length,0);
+ const son=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(dosyalar.length),...u16(dosyalar.length),...u32(mBoy),...u32(ofs),...u16(0)]);
+ return new Blob([...parcalar,...merkez,son],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+const xe=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
+function sutunAd(i){let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
+function sayfaXml(satirlar){const x=satirlar.map((r,ri)=>`<row r="${ri+1}">`+r.map((v,ci)=>{const ref=sutunAd(ci)+(ri+1);
+  if(v==null||v==='')return'';if(typeof v==='number'&&isFinite(v))return`<c r="${ref}"${ri===0?' s="1"':''}><v>${v}</v></c>`;
+  return`<c r="${ref}" t="inlineStr"${ri===0?' s="1"':''}><is><t xml:space="preserve">${xe(v)}</t></is></c>`}).join('')+'</row>').join('');
+ const gen=(satirlar[0]||[]).map((_,ci)=>{const m=Math.min(60,Math.max(8,...satirlar.slice(0,300).map(r=>String(r[ci]??'').length+2)));return`<col min="${ci+1}" max="${ci+1}" width="${m}" customWidth="1"/>`}).join('');
+ return`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${gen?`<cols>${gen}</cols>`:''}<sheetData>${x}</sheetData></worksheet>`}
+function xlsxYap(sayfalar){
+ const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sayfalar.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`;
+ const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+ const wb=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sayfalar.map((s,i)=>`<sheet name="${xe(s.ad.slice(0,31))}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`;
+ const wbr=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sayfalar.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sayfalar.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+ const st=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+ return zipYap([['[Content_Types].xml',ct],['_rels/.rels',rels],['xl/workbook.xml',wb],['xl/_rels/workbook.xml.rels',wbr],['xl/styles.xml',st],...sayfalar.map((s,i)=>[`xl/worksheets/sheet${i+1}.xml`,sayfaXml(s.satirlar)])])}
+function excelSayfalari(v){
+ const n=x=>x==null?null:Number(x),tr=t=>t?trTarih(t):'',fk=id=>id==null?'':afkod(id);
+ const T=(ad,bas,L,f)=>({ad,satirlar:[bas,...(L||[]).map(f)]});
+ return[
+  T('Stok',['Stok kodu','Barkod','Ürün','Alış fiyatı','Satış fiyatı','Stok adedi','Stok değeri (alış)'],v.stok,s=>[skod(s.id),s.barkod||'',s.ad,n(s.alis),n(s.satis),n(s.miktar),n(s.alis)*n(s.miktar)]),
+  T('Stok hareketleri',['Tarih','Stok kodu','Barkod','Ürün','Tür','Adet','Birim maliyet','Tutar','Açıklama'],v.stok_hareket,h=>[tr(h.tarih),skod(h.stok_id),h.barkod||'',h.ad,h.tur==='acilis'?'Açılış':h.miktar>0?'Ekleme':'Düşme',n(h.miktar),n(h.birim_maliyet),n(h.miktar)*n(h.birim_maliyet),h.aciklama||'']),
+  T('Cariler',['Ad','Soyad','TC','Telefon','Adres','Not'],v.cari,c=>[c.ad,c.soyad,c.tc||'',c.tel||'',c.adres||'',c.notlar||'']),
+  T('Tedarikçiler',['Firma','Yetkili','Telefon','Vergi no','Adres','Not'],v.tedarikci,d=>[d.ad,d.yetkili||'',d.tel||'',d.vergi_no||'',d.adres||'',d.notlar||'']),
+  T('Satışlar',['Fiş no','Tarih','Müşteri','TC','Telefon','Tutar','Not'],v.satis,x=>[n(x.id),tr(x.tarih),x.cari_ad,x.cari_tc||'',x.cari_tel||'',n(x.toplam),x.notlar||'']),
+  T('Satış satırları',['Fiş no','Stok kodu','Barkod','Ürün','Adet','Birim fiyat','Tutar','Birim maliyet'],v.satis_satir,r=>[n(r.satis_id),skod(r.stok_id),r.barkod||'',r.ad,n(r.miktar),n(r.fiyat),n(r.miktar)*n(r.fiyat),n(r.maliyet)]),
+  T('Alış faturaları',['Kayıt no','Tedarikçi fatura no','Tarih','Tedarikçi','Tutar'],v.alis_fatura,x=>[fk(x.id),x.no||'',tr(x.tarih),x.tedarikci||'',n(x.toplam)]),
+  T('Alış satırları',['Kayıt no','Stok kodu','Barkod','Ürün','Adet','Birim fiyat','Tutar'],v.alis_satir,r=>[fk(r.fatura_id),skod(r.stok_id),r.barkod||'',r.ad,n(r.miktar),n(r.fiyat),n(r.miktar)*n(r.fiyat)])]}
+$('yedekExcel').onclick=async()=>{try{mesgul(true);const v=await yedekVeri();dosyaIndir(xlsxYap(excelSayfalari(v)),`stok_yedek_${saatDamga()}.xlsx`);msg('yMsg','Excel yedeği indirildi.')}catch(e){msg('yMsg',hata(e),false)}finally{mesgul(false)}};
+
+/* --- Yedekten geri yükleme --- */
+$('yedekYukle').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ let v;try{v=JSON.parse(await f.text())}catch(x){return msg('yMsg','Dosya okunamadı: geçerli bir .json yedeği değil.',false)}
+ if(!v||!Array.isArray(v.stok)||!Array.isArray(v.satis)||!Array.isArray(v.cari))return msg('yMsg','Bu dosya uygulamanın tam yedeği değil.',false);
+ const say=k=>Array.isArray(v[k])?v[k].length:0;
+ const ozet=`${say('stok')} ürün, ${say('cari')} cari, ${say('tedarikci')} tedarikçi, ${say('satis')} satış, ${say('alis_fatura')} alış faturası, ${say('stok_hareket')} stok hareketi`;
+ const tarih=v.tarih?new Date(v.tarih).toLocaleString('tr-TR'):'(tarih bilgisi yok)';
+ const cevap=prompt(`DİKKAT: Şu anki TÜM veriler silinip bu yedekteki haline döndürülecek.\n\nYedek tarihi: ${tarih}\nİçerik: ${ozet}\n\nDevam etmeden önce mevcut verilerin yedeği otomatik indirilecek.\n\nOnaylamak için GERİ YÜKLE yazın:`);
+ if(cevap==null)return msg('yMsg','Geri yükleme iptal edildi.',false);
+ if(cevap.trim().toLocaleUpperCase('tr')!=='GERİ YÜKLE')return msg('yMsg','Onay metni eşleşmedi, geri yükleme yapılmadı.',false);
+ try{mesgul(true);await jsonYedekIndir('geri-yukleme-oncesi_');
+  const{data,error}=await sb.rpc('yedek_yukle',{p:v});
+  if(error)throw error;
+  sepet.a=[];sepet.t=[];R.tedarikciler=null;await yukle();
+  msg('yMsg',`Geri yükleme tamamlandı: ${data.stok} ürün, ${data.cari} cari, ${data.tedarikci} tedarikçi, ${data.satis} satış, ${data.alis_fatura} alış faturası. Önceki verilerin yedeği de indirildi.`)}
+ catch(x){msg('yMsg','Geri yükleme yapılamadı, veriler değişmedi: '+hata(x),false)}finally{mesgul(false)}};
 
 $('aTarih').value=bugun();$('tTarih').value=bugun();stokTemizle();
 sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT')oturum()});
