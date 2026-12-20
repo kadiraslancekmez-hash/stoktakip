@@ -141,6 +141,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <button data-s="senet">Taksitler</button>
   <button data-s="tedarikci">Tedarikçiler</button>
   <button data-s="alis">Alış faturası</button>
+  <button data-s="gider">Giderler</button>
   <button data-s="rapor">Raporlar</button>
   <button data-s="gecmis">Geçmiş</button>
   <button data-s="ayar">Ayarlar</button>
@@ -241,6 +242,30 @@ button:disabled{opacity:.5;cursor:not-allowed}
  <div class="card"><h2>Tedarikçi listesi</h2>
   <input id="dAra" placeholder="Firma, yetkili, telefon veya notta ara">
   <div class="scroll" style="margin-top:10px"><table><thead><tr><th>Firma</th><th>Yetkili</th><th>Telefon</th><th>Vergi no</th><th>Not</th><th></th></tr></thead><tbody id="tedList"></tbody></table></div>
+ </div>
+</section>
+
+<section id="gider">
+ <div class="card"><h2 id="gdBaslik">Yeni gider</h2>
+  <form id="gdForm" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))">
+   <input type="hidden" id="gdId">
+   <div><label for="gdTarih">Tarih</label><input id="gdTarih" type="date" required></div>
+   <div><label for="gdTutar">Tutar (₺)</label><input id="gdTutar" type="number" inputmode="decimal" step="0.01" min="0.01" required></div>
+   <div><label for="gdKat">Tür (isteğe bağlı)</label><input id="gdKat" list="gdKatDl" autocomplete="off" placeholder="Örn. Yemek"><datalist id="gdKatDl"></datalist></div>
+   <div style="grid-column:1/-1"><label for="gdNot">Not</label><textarea id="gdNot" rows="2" placeholder="Örn. öğle yemeği 3 kişi, çay ocağı, elektrik faturası…"></textarea></div>
+   <div class="row" style="grid-column:1/-1;margin:0"><button class="b" id="gdKaydet">Kaydet</button><button type="button" class="g" id="gdIptal">Temizle</button></div>
+  </form>
+  <div class="msg" id="gdMsg"></div>
+ </div>
+ <div class="card"><h2>Gider listesi</h2>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))">
+   <div><label for="gdDonem">Dönem</label><select id="gdDonem"><option value="bu_ay">Bu ay</option><option value="gecen_ay">Geçen ay</option><option value="bu_yil">Bu yıl</option><option value="tum">Tüm zamanlar</option><option value="ozel">Tarih seç</option></select></div>
+   <div><label for="gdBas">Başlangıç</label><input id="gdBas" type="date"></div>
+   <div><label for="gdBit">Bitiş</label><input id="gdBit" type="date"></div>
+   <div><label for="gdAra">Ara</label><input id="gdAra" type="search" placeholder="Tür veya notta ara"></div>
+  </div>
+  <p id="gdToplam" style="margin:12px 0 4px"></p>
+  <div class="scroll"><table><thead><tr><th>Tarih</th><th>Tür</th><th>Not</th><th class="n">Tutar</th><th></th></tr></thead><tbody id="gdList"></tbody></table></div>
  </div>
 </section>
 
@@ -353,6 +378,18 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </section>
 
 <section id="ayar">
+ <div class="card"><h2>Toplu zam</h2>
+  <p style="margin:-4px 0 12px;color:var(--mut);font-size:14px">Bütün stok kartlarının satış fiyatını yüzdeyle değiştirir (ör. ocak ve temmuz zamları). Taksitli fiyatlar da buna göre kendiliğinden güncellenir. İndirim için eksi yazın (ör. -10).</p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))">
+   <div><label for="zOran">Zam oranı (%)</label><input id="zOran" type="number" inputmode="decimal" step="0.1" placeholder="Örn. 25"></div>
+   <div><label for="zYuv">Satış fiyatını yuvarla</label><select id="zYuv"><option value="10">Yukarı en yakın 10 ₺</option><option value="5">Yukarı en yakın 5 ₺</option><option value="1">Yukarı tam lira</option><option value="0">Yuvarlama yok</option></select></div>
+   <div style="display:flex;align-items:flex-end"><label style="display:flex;gap:8px;align-items:center;margin:0 0 10px;font-weight:400"><input type="checkbox" id="zAlis" style="width:auto"> Alış fiyatlarına da uygula</label></div>
+  </div>
+  <div id="zOnizle" style="margin:10px 0;font-size:14px"></div>
+  <div class="row" style="margin:0;gap:8px;flex-wrap:wrap"><button class="b" id="zUygula" type="button" disabled>Zammı uygula</button><button class="g" id="zGeri" type="button" style="display:none">Son zammı geri al</button></div>
+  <p id="zSon" style="margin:10px 0 0;color:var(--mut);font-size:14px"></p>
+  <div class="msg" id="zMsg"></div>
+ </div>
  <div class="card"><h2>Taksit kuralları</h2>
   <form id="ayarSenetForm" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))">
    <div><label for="aySnVade">Vade farkı (%)</label><input id="aySnVade" type="number" inputmode="decimal" step="0.01" min="0" max="100"></div>
@@ -362,7 +399,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
    <div><label for="aySnMin">En az taksitli satış tutarı (₺)</label><input id="aySnMin" type="number" inputmode="decimal" step="1" min="0"></div>
    <div class="row" style="grid-column:1/-1;margin:0"><button class="b">Kaydet</button></div>
   </form>
-  <p style="margin:10px 0 0;color:var(--mut);font-size:14px">Vade farkı ürünlerin peşin fiyatına eklenir. Peşinat vadeli toplamın bu yüzdesinden az olamaz. Kalan tutar tam lira olarak bölünür, küsurat son taksite eklenir.</p>
+  <p style="margin:10px 0 0;color:var(--mut);font-size:14px">Vade farkı her ürünün peşin fiyatına eklenir ve taksitli fiyat yukarı en yakın 10 ₺'ye yuvarlanır. Peşinat taksitli fiyatın bu yüzdesinden az olamaz. Kalan tutar tam lira olarak taksitlere bölünür, küsurat son taksite eklenir.</p>
   <div class="msg" id="aySnMsg"></div>
  </div>
  <div class="card"><h2>Fiş bilgileri</h2>
@@ -440,7 +477,7 @@ $('girisForm').onsubmit=async e=>{e.preventDefault();
 $('cikis').onclick=async()=>{await sb.auth.signOut();oturum()};
 $('yenile').onclick=()=>{yukle();if($('gecmis').classList.contains('on'))gecmisYukle()};
 
-function goster(s){document.querySelectorAll('section').forEach(x=>x.classList.toggle('on',x.id===s));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));try{document.querySelector('#nav button.on')?.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}if(s==='gecmis')gecmisYukle();else if(s==='rapor'){yukle();raporYukle()}else if(s==='senet'){yukle();senetYukle()}else yukle()}
+function goster(s){document.querySelectorAll('section').forEach(x=>x.classList.toggle('on',x.id===s));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));try{document.querySelector('#nav button.on')?.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}if(s==='gecmis')gecmisYukle();else if(s==='rapor'){yukle();raporYukle()}else if(s==='senet'){yukle();senetYukle()}else if(s==='gider'){yukle();giderYukle()}else if(s==='ayar'){yukle();zSonCiz();zOnizle()}else yukle()}
 $('nav').addEventListener('click',e=>{if(e.target.dataset.s)goster(e.target.dataset.s)});
 
 const kucuk=v=>String(v??'').trim().toLocaleLowerCase('tr');
@@ -456,7 +493,7 @@ const kodHucre=id=>`<span style="font-family:ui-monospace,Consolas,monospace;fon
 function render(){try{renderIc()}catch(e){console.error('render hatası',e);msg('tMsg','Sayfa çizilirken bir hata oluştu: '+(e.message||e),false)}try{filtreDoldur()}catch(e){console.error(e)}}
 function renderIc(){
  const top=D.stok.reduce((a,s)=>a+s.miktar,0),deger=D.stok.reduce((a,s)=>a+s.miktar*s.alis,0);
- $('stats').innerHTML=[['Ürün çeşidi',D.stok.length],['Toplam stok adedi',top],['Stok değeri (alış)',tl(deger)],['Stok değeri (satış)',tl(D.stok.reduce((a,s)=>a+s.miktar*s.satis,0))],['Cari sayısı',D.cari.length]].map(([a,b])=>`<div class="stat"><span>${a}</span><b>${esc(b)}</b></div>`).join('')+'<div class="stat"><span>Bugünkü satış</span><b id="gunSatis">…</b></div><div class="stat"><span>Taksitli alacak</span><b id="taksitAlacak" class="neg">…</b><small id="taksitAlacakAlt"></small></div>';
+ $('stats').innerHTML=[['Ürün çeşidi',D.stok.length],['Toplam stok adedi',top],['Stok değeri (alış)',tl(deger)],['Stok değeri (satış)',tl(D.stok.reduce((a,s)=>a+s.miktar*s.satis,0))],['Stok değeri (taksitli)',tl(D.stok.reduce((a,s)=>a+s.miktar*taksitFiyat(s.satis,kural().vade),0))],['Cari sayısı',D.cari.length]].map(([a,b])=>`<div class="stat"><span>${a}</span><b>${esc(b)}</b></div>`).join('')+'<div class="stat"><span>Bugünkü satış</span><b id="gunSatis">…</b></div><div class="stat"><span>Taksitli alacak</span><b id="taksitAlacak" class="neg">…</b><small id="taksitAlacakAlt"></small></div>';
  sb.from('taksit_durum').select('kalan,vade').gt('kalan',0).then(({data,error})=>{if(!$('taksitAlacak'))return;if(error){$('taksitAlacak').textContent='—';return}const L=data||[],gc=L.filter(t=>t.vade<bugun());$('taksitAlacak').textContent=tl(L.reduce((a,t)=>a+ +t.kalan,0));$('taksitAlacakAlt').innerHTML=L.length?`${L.length} taksit`+(gc.length?` · <span class="neg">${gc.length} gecikmiş</span>`:''):'Açık taksit yok'});
  sb.from('satis').select('toplam').eq('tarih',bugun()).then(({data})=>{if($('gunSatis'))$('gunSatis').textContent=tl((data||[]).reduce((a,s)=>a+Number(s.toplam),0))});
  const low=D.stok.filter(s=>s.miktar<=5);
@@ -823,6 +860,60 @@ async function alisDuzenle(id){
   if(error)return msg(k+'Msg',hata(error),false);
   duzenKapat(k);if(k==='t'&&sonFis&&sonFis.id===d.id){sonFis=null;$('tYazdir').disabled=true;$('tSonFis').textContent=''}
   msg(k+'Msg',`${ad} silindi, stok güncellendi.`);R.tedarikciler=null;yukle()}}));
+/* ---- Toplu zam ---- */
+const zYeni=(f,o,y)=>{const v=(+f)*(100+o)/100;return y>0?Math.ceil(yuv(v)/y-1e-9)*y:yuv(v)};
+function zOnizle(){const o=+$('zOran').value,y=+$('zYuv').value,al=$('zAlis').checked,el=$('zOnizle'),ok=!!o&&o>=-90&&o<=300&&D.stok.length;
+ $('zUygula').disabled=!ok;
+ if(!$('zOran').value){el.innerHTML='';return}
+ if(!ok){el.innerHTML=`<span class="neg">${!D.stok.length?'Stokta ürün yok.':'Oran -90 ile 300 arasında ve 0’dan farklı olmalı.'}</span>`;return}
+ const eski=D.stok.reduce((a,s)=>a+s.miktar*s.satis,0),yeni=D.stok.reduce((a,s)=>a+s.miktar*zYeni(s.satis,o,y),0);
+ el.innerHTML=`<b>${D.stok.length} ürün</b> etkilenecek. Stok satış değeri ${tl(eski)} → <b>${tl(yeni)}</b><div class="scroll" style="margin-top:8px"><table><thead><tr><th>Ürün</th>${al?'<th class="n">Alış</th>':''}<th class="n">Satış</th><th class="n">Taksitli</th></tr></thead><tbody>`+
+  D.stok.slice(0,6).map(s=>{const ns=zYeni(s.satis,o,y);return`<tr><td>${esc(s.ad)}</td>${al?`<td class="n">${tl(s.alis)} → ${tl(yuv(s.alis*(100+o)/100))}</td>`:''}<td class="n">${tl(s.satis)} → <b>${tl(ns)}</b></td><td class="n">${tl(taksitFiyat(ns,kural().vade))}</td></tr>`}).join('')+
+  `</tbody></table></div>${D.stok.length>6?`<small style="color:var(--mut)">İlk 6 ürün gösteriliyor.</small>`:''}`}
+async function zSonCiz(){const{data,error}=await sb.from('fiyat_gecmis').select('islem,tarih,oran').order('islem',{ascending:false}).limit(1);
+ if(error||!data||!data.length){$('zSon').textContent='';$('zGeri').style.display='none';return}
+ const x=data[0],{count}=await sb.from('fiyat_gecmis').select('id',{count:'exact',head:true}).eq('islem',x.islem);
+ $('zSon').textContent=`Son toplu zam: ${trTarih(String(x.tarih).slice(0,10))} · %${Number(x.oran).toLocaleString('tr-TR')}${count!=null?` · ${count} ürün`:''}`;$('zGeri').style.display=''}
+['zOran','zYuv','zAlis'].forEach(id=>$(id).addEventListener(id==='zOran'?'input':'change',zOnizle));
+$('zUygula').onclick=async()=>{const o=+$('zOran').value,y=+$('zYuv').value,al=$('zAlis').checked;
+ if(!confirm(`Bütün stokta (${D.stok.length} ürün) satış fiyatlarına %${o.toLocaleString('tr-TR')} ${o>0?'zam':'indirim'} yapılacak${al?', alış fiyatlarına da uygulanacak':''}.\n\nİşlemden önce Tam yedek almanız önerilir. Gerekirse "Son zammı geri al" ile geri alabilirsiniz.\n\nDevam edilsin mi?`))return;
+ mesgul(true);const{data,error}=await sb.rpc('toplu_zam',{p_oran:o,p_alis:al,p_yuvarla:y});mesgul(false);
+ if(error)return msg('zMsg',hata(error),false);msg('zMsg',`${data} ürünün fiyatı güncellendi.`);$('zOran').value='';await yukle();zOnizle();zSonCiz()};
+$('zGeri').onclick=async()=>{if(!confirm('Son toplu zam geri alınsın mı? Eski fiyatlar geri yüklenir. Zamdan sonra fiyatını elle değiştirdiğiniz ürünlere dokunulmaz.'))return;
+ mesgul(true);const{data,error}=await sb.rpc('toplu_zam_geri_al');mesgul(false);
+ if(error)return msg('zMsg',hata(error),false);msg('zMsg',`Son zam geri alındı: ${data} ürünün eski fiyatı geri yüklendi.`);await yukle();zOnizle();zSonCiz()};
+
+/* ---- Giderler ---- */
+const GD={L:[]};const GD_TUR=['Yemek','Çay / kahve','Ulaşım','Elektrik / su / doğalgaz','Kira','Temizlik','Kırtasiye','Diğer'];
+function gdDonemAyarla(){const v=$('gdDonem').value,b=bugun(),[y,m]=b.split('-').map(Number),z=n=>String(n).padStart(2,'0'),son=(yy,mm)=>new Date(yy,mm,0).getDate();
+ if(v==='bu_ay'){$('gdBas').value=`${y}-${z(m)}-01`;$('gdBit').value=b}
+ else if(v==='gecen_ay'){const yy=m===1?y-1:y,mm=m===1?12:m-1;$('gdBas').value=`${yy}-${z(mm)}-01`;$('gdBit').value=`${yy}-${z(mm)}-${z(son(yy,mm))}`}
+ else if(v==='bu_yil'){$('gdBas').value=`${y}-01-01`;$('gdBit').value=b}
+ else if(v==='tum'){$('gdBas').value='2000-01-01';$('gdBit').value=`${y+1}-12-31`}}
+function gdTemizle(){$('gdForm').reset();$('gdId').value='';$('gdTarih').value=bugun();$('gdBaslik').textContent='Yeni gider';$('gdKaydet').textContent='Kaydet'}
+async function giderYukle(){if(!$('gdTarih').value)$('gdTarih').value=bugun();if(!$('gdBas').value)gdDonemAyarla();
+ const a=$('gdBas').value,b=$('gdBit').value;if(!a||!b||a>b){$('gdToplam').textContent='Geçerli bir tarih aralığı seçin.';return}
+ $('gdToplam').textContent='Yükleniyor…';
+ try{GD.L=(await aralikCek('gider','id,tarih,kategori,aciklama,tutar',a,b)).sort((x,y)=>y.tarih<x.tarih?-1:y.tarih>x.tarih?1:y.id-x.id)}catch(e){$('gdToplam').textContent='';$('gdList').innerHTML='';return msg('gdMsg','Giderler alınamadı: '+hata(e),false)}
+ $('gdKatDl').innerHTML=[...new Set([...GD_TUR,...GD.L.map(x=>x.kategori).filter(Boolean)])].map(k=>`<option value="${esc(k)}">`).join('');gdCiz()}
+function gdCiz(){const q=kucuk($('gdAra').value),L=GD.L.filter(x=>!q||kucuk(x.kategori).includes(q)||kucuk(x.aciklama).includes(q));
+ const top=L.reduce((a,x)=>a+ +x.tutar,0),tur={};L.forEach(x=>{const k=x.kategori||'Diğer';tur[k]=(tur[k]||0)+ +x.tutar});
+ $('gdToplam').innerHTML=L.length?`Toplam <b class="neg">${tl(top)}</b> · ${L.length} kayıt`+(Object.keys(tur).length>1?`<br><small style="color:var(--mut)">${Object.entries(tur).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${esc(k)} ${tl(v)}`).join(' · ')}</small>`:''):'Bu dönemde gider yok.';
+ $('gdList').innerHTML=L.map(x=>`<tr><td style="white-space:nowrap">${trTarih(x.tarih)}</td><td>${esc(x.kategori||'—')}</td><td>${esc(x.aciklama||'')}</td><td class="n neg">${tl(x.tutar)}</td><td class="n" style="white-space:nowrap"><button class="g" data-gde="${x.id}">Düzenle</button> <button class="d" data-gds="${x.id}">Sil</button></td></tr>`).join('')}
+$('gdDonem').onchange=()=>{if($('gdDonem').value!=='ozel')gdDonemAyarla();giderYukle()};
+$('gdBas').onchange=$('gdBit').onchange=()=>{$('gdDonem').value='ozel';giderYukle()};
+$('gdAra').oninput=gdCiz;$('gdIptal').onclick=gdTemizle;
+$('gdForm').onsubmit=async e=>{e.preventDefault();
+ const v={tarih:$('gdTarih').value,tutar:Math.round(+$('gdTutar').value*100)/100,kategori:$('gdKat').value.trim()||null,aciklama:$('gdNot').value.trim()||null};
+ if(!v.tarih)return msg('gdMsg','Tarih seçin.',false);if(!(v.tutar>0))return msg('gdMsg','Tutar 0’dan büyük olmalı.',false);
+ if(!v.kategori&&!v.aciklama)return msg('gdMsg','Türü ya da notu yazın; neyin gideri olduğu anlaşılsın.',false);
+ const id=$('gdId').value;mesgul(true);const{error}=id?await sb.from('gider').update(v).eq('id',+id):await sb.from('gider').insert(v);mesgul(false);
+ if(error)return msg('gdMsg',hata(error),false);msg('gdMsg',id?'Gider güncellendi.':`Gider kaydedildi: ${tl(v.tutar)}`);gdTemizle();giderYukle()};
+$('gdList').onclick=async e=>{const d=e.target.dataset;
+ if(d.gde){const x=GD.L.find(g=>String(g.id)===d.gde);if(!x)return;$('gdId').value=x.id;$('gdTarih').value=x.tarih;$('gdTutar').value=x.tutar;$('gdKat').value=x.kategori||'';$('gdNot').value=x.aciklama||'';$('gdBaslik').textContent='Gideri düzenle';$('gdKaydet').textContent='Değişikliği kaydet';scrollTo(0,0)}
+ if(d.gds){const x=GD.L.find(g=>String(g.id)===d.gds);if(!x||!confirm(`${trTarih(x.tarih)} tarihli ${tl(x.tutar)} gider silinsin mi?`))return;
+  const{error}=await sb.from('gider').delete().eq('id',x.id);if(error)return msg('gdMsg',hata(error),false);if($('gdId').value===String(x.id))gdTemizle();msg('gdMsg','Gider silindi.');giderYukle()}};
+
 let sonFis=null;
 $('tYazdir').onclick=()=>{if(sonFis)yazdir(sonFis)};
 
@@ -920,9 +1011,9 @@ async function raporYukle(){
    const musF=mv===''?null:mv==='p'?q=>q.is('cari_id',null):q=>q.eq('cari_id',+mv);
    const[sat,ali]=await Promise.all([aralikCek('satis','id,tarih,cari_id,cari_ad,cari_tc,cari_tel,cari_adres,notlar,odeme,toplam,pesinat,pesinat_odeme,vade_orani,vade_farki,satis_satir(stok_id,barkod,ad,miktar,fiyat,maliyet)',a,b,musF),mv?Promise.resolve(null):aralikCek('alis_fatura','id,toplam',a,b)]);
    const uf=$('rUrunF').value;
-   const th=mv||uf?null:await aralikCek('tahsilat','id,tarih,tutar,odeme',a,b).catch(()=>null);
+   const[th,gd]=mv||uf?[null,null]:await Promise.all([aralikCek('tahsilat','id,tarih,tutar,odeme',a,b).catch(()=>null),aralikCek('gider','id,tutar',a,b).catch(()=>null)]);
    if(tok!==R.tok)return;
-   satisRapor(uf?urunSuz(sat,'satis_satir',uf):sat,uf?null:ali,a,b,mv,th);
+   satisRapor(uf?urunSuz(sat,'satis_satir',uf):sat,uf?null:ali,a,b,mv,th,gd);
   }
  }catch(e){$('rOzet').innerHTML='';msg('rMsg','Rapor alınamadı: '+hata(e),false)}
 }
@@ -941,7 +1032,7 @@ function odemeCiz(sat,th){const k=$('rOdemeKart');if(!sat){k.style.display='none
  if(th){const b={nakit:0,kart:0,havale:0};th.forEach(x=>b[x.odeme]=(b[x.odeme]||0)+ +x.tutar);const tp=th.reduce((a,x)=>a+ +x.tutar,0);
   ek+=`<p style="margin:6px 0 0;font-size:14px;color:var(--mut)">Bu dönemde alınan taksit ödemeleri: <b style="color:var(--ink)">${tl(tp)}</b> · ${th.length} ödeme${tp?` (Nakit ${tl(b.nakit)} · Kart ${tl(b.kart)} · Havale ${tl(b.havale)})`:''}</p>`}
  let el=$('rOdemeEk');if(!el){$('rOdeme').insertAdjacentHTML('afterend','<div id="rOdemeEk"></div>');el=$('rOdemeEk')}el.innerHTML=ek}
-function satisRapor(sat,ali,a,b,mv,th){$('rHareketKart').style.display='none';odemeCiz(sat,th);
+function satisRapor(sat,ali,a,b,mv,th,gd){$('rHareketKart').style.display='none';odemeCiz(sat,th);
  const alisFiyat={};D.stok.forEach(s=>alisFiyat['id:'+s.id]=s.alis);
  let ciro=0,adet=0,maliyet=0,eksik=0;const gun={},urun={},mus={};
  for(const x of sat){const t=Number(x.toplam);ciro+=t;const g=gunAnahtar(x.tarih,a,b);gun[g]=(gun[g]||0)+t;
@@ -950,6 +1041,7 @@ function satisRapor(sat,ali,a,b,mv,th){$('rHareketKart').style.display='none';od
    adet+=q;maliyet+=q*c;const uk=urunKey(r),u=urun[uk]||(urun[uk]={barkod:r.barkod||'',kod:skod(r.stok_id),ad:r.ad,adet:0,ciro:0,kar:0});u.adet+=q;u.ciro+=q*f;u.kar+=q*(f-c)}}
  const kar=ciro-maliyet;
  let h=kart('Satış cirosu',tl(ciro),`${trTarih(a)} – ${trTarih(b)}`)+kart('KDV (%20)',tl(kdvHesap(ciro)),kdvAlt(ciro))+kart('Fiş sayısı',sat.length,sat.length?'Ortalama '+tl(ciro/sat.length):'')+kart('Satılan ürün adedi',adet)+kart('Brüt kâr',tl(kar),'Marj '+yuzde(ciro?kar/ciro*100:0),kar<0?'neg':'pos');
+ if(gd){const gt=gd.reduce((s,x)=>s+ +x.tutar,0),net=kar-gt;h+=kart('Giderler',tl(gt),gd.length+' kayıt',gt?'neg':'')+kart('Satış − gider',tl(ciro-gt),'Ciro − giderler',ciro-gt<0?'neg':'')+kart('Net kâr',tl(net),'Brüt kâr − giderler',net<0?'neg':'pos')}
  if(ali){const at=ali.reduce((s,x)=>s+Number(x.toplam),0),fark=kdvHesap(ciro)-kdvHesap(at);h+=kart('Alış faturaları',tl(at),ali.length+' fatura')+kdvFarkKart(fark)}
  $('rOzet').innerHTML=h;kartDuzen();grafikCiz(gun,'satış');
  R.urun=Object.values(urun).sort((x,y)=>y.ciro-x.ciro);R.a=a;R.b=b;R.tur='satis';
@@ -1021,7 +1113,7 @@ $('ayarSenetForm').onsubmit=async e=>{e.preventDefault();
 $('ayarForm').onsubmit=async e=>{e.preventDefault();
  const v={firma:$('fAd').value.trim(),adres:$('fAdres').value.trim(),tel:$('fTel').value.trim()};
  const{error}=await sb.from('ayar').update(v).eq('id',1);if(error)return msg('fMsg',hata(error),false);Object.assign(D.ayar,v);msg('fMsg','Fiş bilgileri kaydedildi.')};
-const YEDEK_TABLOLAR=['stok','stok_hareket','cari','tedarikci','alis_fatura','alis_satir','satis','satis_satir','taksit','tahsilat','ayar'];
+const YEDEK_TABLOLAR=['stok','stok_hareket','cari','tedarikci','alis_fatura','alis_satir','satis','satis_satir','taksit','tahsilat','gider','fiyat_gecmis','ayar'];
 async function yedekVeri(){const v={surum:2,tarih:new Date().toISOString()};for(const x of YEDEK_TABLOLAR)v[x]=await hepsi(x,'id');return v}
 function dosyaIndir(blob,ad){const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=ad;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(l.href),4000)}
 const saatDamga=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return`${bugun()}_${z(d.getHours())}-${z(d.getMinutes())}`};
@@ -1066,6 +1158,7 @@ function excelSayfalari(v){
   T('Satışlar',['Fiş no','Tarih','Müşteri','TC','Telefon','Ödeme','Tutar','Peşinat','Vade farkı','Not'],v.satis,x=>[n(x.id),tr(x.tarih),x.cari_ad,x.cari_tc||'',x.cari_tel||'',odemeAd(x.odeme),n(x.toplam),x.odeme==='senet'?n(x.pesinat):null,x.odeme==='senet'?n(x.vade_farki):null,x.notlar||'']),
   T('Satış satırları',['Fiş no','Stok kodu','Barkod','Ürün','Adet','Birim fiyat','Tutar','Birim maliyet'],v.satis_satir,r=>[n(r.satis_id),skod(r.stok_id),r.barkod||'',r.ad,n(r.miktar),n(r.fiyat),n(r.miktar)*n(r.fiyat),n(r.maliyet)]),
   T('Taksitler',['Fiş no','Müşteri','Taksit','Vade','Tutar','Ödenen','Kalan'],v.taksit,t=>{const st=(v.satis||[]).find(x=>x.id===t.satis_id)||{};return[n(t.satis_id),st.cari_ad||'',n(t.sira),tr(t.vade),n(t.tutar),n(t.odenen),n(t.tutar)-n(t.odenen)]}),
+  T('Giderler',['Tarih','Tür','Not','Tutar'],v.gider,g=>[tr(g.tarih),g.kategori||'',g.aciklama||'',n(g.tutar)]),
   T('Taksit ödemeleri',['Tarih','Fiş no','Müşteri','Tutar','Ödeme','Açıklama'],v.tahsilat,h=>{const st=(v.satis||[]).find(x=>x.id===h.satis_id)||{};return[tr(h.tarih),n(h.satis_id),st.cari_ad||'',n(h.tutar),odemeAd(h.odeme),h.aciklama||'']}),
   T('Alış faturaları',['Kayıt no','Tedarikçi fatura no','Tarih','Tedarikçi','Tutar'],v.alis_fatura,x=>[fk(x.id),x.no||'',tr(x.tarih),x.tedarikci||'',n(x.toplam)]),
   T('Alış satırları',['Kayıt no','Stok kodu','Barkod','Ürün','Adet','Birim fiyat','Tutar'],v.alis_satir,r=>[fk(r.fatura_id),skod(r.stok_id),r.barkod||'',r.ad,n(r.miktar),n(r.fiyat),n(r.miktar)*n(r.fiyat)])]}
