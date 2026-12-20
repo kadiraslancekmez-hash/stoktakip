@@ -156,7 +156,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
    <div><label for="sAd">Ürün ismi</label><input id="sAd" required></div>
    <div><label for="sAlis">Alış fiyatı (₺)</label><input id="sAlis" type="number" inputmode="decimal" step="0.01" min="0" required></div>
    <div><label for="sKar">Kâr (%)</label><input id="sKar" type="number" inputmode="decimal" step="0.1" placeholder="Örn. 40"></div>
-   <div><label for="sSatis">Satış fiyatı (₺)</label><input id="sSatis" type="number" inputmode="decimal" step="0.01" min="0" required></div>
+   <div><label for="sSatis">Satış fiyatı (₺)</label><input id="sSatis" type="number" inputmode="decimal" step="0.01" min="0" required><small id="sTaksitli" style="color:var(--mut)"></small></div>
    <div><label for="sMiktar" id="sMiktarLbl">Başlangıç stok miktarı (adet)</label><input id="sMiktar" type="number" inputmode="numeric" step="1" min="0" value="0"><div id="sMiktarBilgi" style="font-size:13px;color:var(--mut);margin-top:4px"></div></div>
    <div class="row" style="grid-column:1/-1;margin:0"><button class="b">Kaydet</button><button type="button" class="g" id="sIptal">Temizle</button></div>
   </form>
@@ -165,7 +165,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
  <div class="card"><h2>Stok listesi</h2>
   <input id="sAra" placeholder="Stok kodu, barkod veya ürün adıyla ara">
   <div id="stokOzet" style="margin-top:10px;font-size:14px;color:var(--mut)"></div>
-  <div class="scroll" style="margin-top:10px"><table><thead><tr><th>Stok kodu</th><th>Barkod</th><th>Ürün</th><th class="n">Alış</th><th class="n">Satış</th><th class="n">Stok</th><th class="n">Satış değeri</th><th></th></tr></thead><tbody id="stokList"></tbody></table></div>
+  <div class="scroll" style="margin-top:10px"><table><thead><tr><th>Stok kodu</th><th>Barkod</th><th>Ürün</th><th class="n">Alış</th><th class="n">Satış</th><th class="n">Taksitli</th><th class="n">Stok</th><th class="n">Satış değeri</th><th></th></tr></thead><tbody id="stokList"></tbody></table></div>
  </div>
 </section>
 
@@ -456,7 +456,7 @@ function renderIc(){
  $('lowList').innerHTML=low.length?low.map(s=>`<tr><td>${kodHucre(s.id)}</td><td>${esc(s.barkod)}</td><td>${esc(s.ad)}</td><td class="n">${s.miktar}</td></tr>`).join(''):'<tr><td colspan="4" style="color:var(--mut)">Stoğu azalan ürün yok.</td></tr>';
  const q=kucuk($('sAra').value);
  const sl=D.stok.filter(s=>!q||kucuk(s.barkod).includes(q)||kucuk(s.ad).includes(q)||kucuk(skod(s.id)).includes(q));
- $('stokList').innerHTML=sl.length?sl.map(s=>`<tr class="${s.miktar<=5?'low':''}"><td>${kodHucre(s.id)}</td><td>${s.barkod?esc(s.barkod):'<span style="color:var(--mut)">—</span>'}</td><td>${esc(s.ad)}</td><td class="n">${tl(s.alis)}</td><td class="n">${tl(s.satis)}</td><td class="n">${s.miktar}</td><td class="n">${tl(s.miktar*s.satis)}</td><td class="n"><button class="g" data-ed="${s.id}">Düzenle</button> <button class="d" data-del="${s.id}">Sil</button></td></tr>`).join(''):'<tr><td colspan="8" style="color:var(--mut)">Kayıt yok.</td></tr>';
+ $('stokList').innerHTML=sl.length?sl.map(s=>`<tr class="${s.miktar<=5?'low':''}"><td>${kodHucre(s.id)}</td><td>${s.barkod?esc(s.barkod):'<span style="color:var(--mut)">—</span>'}</td><td>${esc(s.ad)}</td><td class="n">${tl(s.alis)}</td><td class="n">${tl(s.satis)}</td><td class="n">${tl(taksitFiyat(s.satis,kural().vade))}</td><td class="n">${s.miktar}</td><td class="n">${tl(s.miktar*s.satis)}</td><td class="n"><button class="g" data-ed="${s.id}">Düzenle</button> <button class="d" data-del="${s.id}">Sil</button></td></tr>`).join(''):'<tr><td colspan="9" style="color:var(--mut)">Kayıt yok.</td></tr>';
  {const ad=sl.reduce((a,s)=>a+s.miktar,0),al=sl.reduce((a,s)=>a+s.miktar*s.alis,0),st=sl.reduce((a,s)=>a+s.miktar*s.satis,0);
   $('stokOzet').innerHTML=sl.length?`${q?'Listelenen':'Toplam'} <b style="color:var(--ink)">${sl.length}</b> ürün · <b style="color:var(--ink)">${ad}</b> adet · Alış değeri <b style="color:var(--ink)">${tl(al)}</b> · Satış değeri <b style="color:var(--ink)">${tl(st)}</b>`:''}
  const cq=$('cAra').value.trim().toLocaleLowerCase('tr');
@@ -508,9 +508,10 @@ $('gSonra').onclick=()=>{if((G.sayfa+1)*G_SAYFA<G.top){G.sayfa++;gecmisYukle()}}
 
 /* ---- Stok kartları ---- */
 const karHesapla=()=>{const a=+$('sAlis').value,k=$('sKar').value;if(a>0&&k!=='')$('sSatis').value=yuv(a*(1+(+k)/100))};
+const taksitliGoster=()=>{const v=$('sSatis').value,o=kural().vade;$('sTaksitli').textContent=v!==''&&o>0?`Taksitli fiyat (%${o.toLocaleString('tr-TR')}): ${tl(taksitFiyat(+v,o))}`:''};
 const karGoster=()=>{const a=+$('sAlis').value,st=+$('sSatis').value;$('sKar').value=a>0&&$('sSatis').value!==''?Math.round((st/a-1)*1000)/10:''};
-$('sKar').addEventListener('input',karHesapla);$('sAlis').addEventListener('input',()=>{if($('sKar').value!=='')karHesapla();else karGoster()});$('sSatis').addEventListener('input',karGoster);
-function stokTemizle(){$('stokForm').reset();$('sId').value='';$('stokBaslik').textContent='Yeni stok kartı';$('sMiktarLbl').textContent='Başlangıç stok miktarı (adet)';$('sMiktar').min='0';$('sMiktar').value='0';$('sMiktarBilgi').textContent='Alış faturası olmadan stok girmek için.'}
+$('stokForm').addEventListener('input',taksitliGoster);$('sKar').addEventListener('input',karHesapla);$('sAlis').addEventListener('input',()=>{if($('sKar').value!=='')karHesapla();else karGoster()});$('sSatis').addEventListener('input',karGoster);
+function stokTemizle(){$('stokForm').reset();$('sTaksitli').textContent='';$('sId').value='';$('stokBaslik').textContent='Yeni stok kartı';$('sMiktarLbl').textContent='Başlangıç stok miktarı (adet)';$('sMiktar').min='0';$('sMiktar').value='0';$('sMiktarBilgi').textContent='Alış faturası olmadan stok girmek için.'}
 function miktarBilgi(){const id=$('sId').value;if(!id)return;const s=D.stok.find(x=>String(x.id)===id);if(!s)return;const d=Math.trunc(+$('sMiktar').value||0);
  $('sMiktarBilgi').textContent=`Mevcut stok: ${s.miktar} adet`+(d?` → kaydedince ${s.miktar+d} adet olacak`:'')+'. Düşmek için eksi değer girin.';
  $('sMiktarBilgi').style.color=s.miktar+d<0?'var(--err)':'var(--mut)'}
@@ -529,7 +530,7 @@ $('stokForm').onsubmit=async e=>{e.preventDefault();
  if(error)return msg('sMsg',hata(error),false);
  msg('sMsg',id?('Stok kartı güncellendi.'+(mk?` Stok ${mk>0?'+'+mk:mk} adet → yeni stok ${ek} adet.`:'')):('Stok kartı oluşturuldu'+(mk>0?`, stok ${mk} adet.`:'.')));stokTemizle();yukle()};
 $('stokList').onclick=async e=>{const ed=e.target.dataset.ed,del=e.target.dataset.del;
- if(ed){const s=D.stok.find(x=>String(x.id)===ed);$('sId').value=s.id;$('sBarkod').value=s.barkod||'';$('sAd').value=s.ad;$('sAlis').value=s.alis;$('sSatis').value=s.satis;karGoster();$('stokBaslik').textContent='Stok kartını düzenle · '+skod(s.id);$('sMiktarLbl').textContent='Stoğa ekle (adet)';$('sMiktar').removeAttribute('min');$('sMiktar').value='0';miktarBilgi();scrollTo(0,0)}
+ if(ed){const s=D.stok.find(x=>String(x.id)===ed);$('sId').value=s.id;$('sBarkod').value=s.barkod||'';$('sAd').value=s.ad;$('sAlis').value=s.alis;$('sSatis').value=s.satis;karGoster();taksitliGoster();$('stokBaslik').textContent='Stok kartını düzenle · '+skod(s.id);$('sMiktarLbl').textContent='Stoğa ekle (adet)';$('sMiktar').removeAttribute('min');$('sMiktar').value='0';miktarBilgi();scrollTo(0,0)}
  if(del&&confirm('Bu stok kartı silinsin mi? (Geçmiş satış kayıtları korunur.)')){const{error}=await sb.from('stok').delete().eq('id',del);if(error)msg('sMsg',hata(error),false);yukle()}};
 $('sAra').oninput=render;
 
@@ -578,8 +579,9 @@ const SN={taksit:[],yuklu:false,pesElle:false};
 const yuv=v=>Math.round((+v||0)*100)/100;
 const isoGun=d=>{const z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`};
 function ayEkle(iso,n){const[y,m,g]=(iso||bugun()).split('-').map(Number);const d=new Date(y,m-1+n,1),son=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(g,son));return isoGun(d)}
+const taksitFiyat=(f,o)=>o>0?Math.ceil(yuv(f*(100+o)/100)/10-1e-9)*10:+f;
 const kural=()=>{const a=D.ayar||{};const mx=Math.max(1,+a.senet_max_taksit||4);return{vade:a.senet_vade_orani==null?15:+a.senet_vade_orani,minPes:a.senet_min_pesinat==null?25:+a.senet_min_pesinat,max:mx,vars:Math.min(mx,Math.max(1,+a.senet_taksit||3))}};
-function senetHesap(){const k=kural(),ara=yuv(sepet.t.reduce((a,r)=>a+r.miktar*r.fiyat,0)),oran=Math.max(0,+$('snVade').value||0),vf=yuv(ara*oran/100),genel=yuv(ara+vf),
+function senetHesap(){const k=kural(),ara=yuv(sepet.t.reduce((a,r)=>a+r.miktar*r.fiyat,0)),oran=Math.max(0,+$('snVade').value||0),vf=oran>0?yuv(sepet.t.reduce((a,r)=>a+r.miktar*taksitFiyat(r.fiyat,oran),0)-ara):0,genel=yuv(ara+vf),
  minPes=yuv(genel*k.minPes/100),pes=Math.max(0,yuv($('snPesinat').value)),kalan=yuv(genel-pes),top=yuv(SN.taksit.reduce((a,t)=>a+(+t.tutar||0),0));
  return{k,ara,oran,vf,genel,minPes,pes,kalan,top,fark:yuv(kalan-top)}}
 function sayiDoldur(){const k=kural(),el=$('snSayi'),v=+el.value||k.vars;el.innerHTML=Array.from({length:k.max},(_,i)=>`<option value="${i+1}">${i+1} taksit</option>`).join('');el.value=String(Math.min(v,k.max))}
@@ -589,16 +591,17 @@ function esitBol(){const h=senetHesap(),n=+$('snSayi').value||1,bas=$('tTarih').
  SN.taksit=Array.from({length:n},(_,i)=>({vade:(eski[i]&&eski[i].vade)||ayEkle(bas,i+1),tutar:i<n-1?birim:yuv(h.kalan-birim*(n-1))}))}
 function pesinatDuzelt(){if(SN.pesElle&&$('snPesinat').value!=='')return;$('snPesinat').value=Math.ceil(senetHesap().minPes-0.0001)}
 function senetOzet(){if($('tOdeme').value!=='senet')return;const h=senetHesap();
- $('snHesap').innerHTML=`Peşin fiyat <b>${tl(h.ara)}</b>`+(h.oran?` + Vade farkı %${h.oran.toLocaleString('tr-TR')} <b>${tl(h.vf)}</b>`:'')+` = Vadeli toplam <b>${tl(h.genel)}</b><br>`+
+ $('snHesap').innerHTML=`Peşin fiyat <b>${tl(h.ara)}</b>`+(h.oran?` + Vade farkı %${h.oran.toLocaleString('tr-TR')} <b>${tl(h.vf)}</b> <span style="color:var(--mut)">(ürün başına 10 ₺'ye yuvarlandı)</span>`:'')+` = Vadeli toplam <b>${tl(h.genel)}</b><br>`+
   `Peşinat <b>${tl(h.pes)}</b> <span style="color:${h.pes<h.minPes-0.009?'var(--err)':'var(--mut)'}">(en az %${h.k.minPes.toLocaleString('tr-TR')}: ${tl(h.minPes)})</span> · Taksitlerle ödenecek <b>${tl(h.kalan)}</b>`;
  const ok=Math.abs(h.fark)<0.01&&SN.taksit.length&&h.pes>=h.minPes-0.009,el=$('snFark');el.style.color=ok?'var(--ok)':'var(--err)';
+ if(!$('tCari').value){el.style.color='var(--err)';el.textContent='Perakende müşteriye taksitli satış yapılamaz, müşteri (cari) seçin.';return}
  el.textContent=h.pes<h.minPes-0.009?`Peşinat en az ${tl(h.minPes)} olmalı`:!SN.taksit.length?'Taksit yok':Math.abs(h.fark)<0.01?`Taksit toplamı ${tl(h.top)} · Tutuyor ✓`:`Taksit toplamı ${tl(h.top)} · ${h.fark>0?'Eksik':'Fazla'} ${tl(Math.abs(h.fark))}`}
 function senetTablo(){$('snTaksit').innerHTML=SN.taksit.length?SN.taksit.map((t,i)=>`<tr><td>${i+1} / ${SN.taksit.length}</td><td><input type="date" data-snv="${i}" value="${esc(t.vade)}" aria-label="${i+1}. taksit vade tarihi"></td><td class="n"><input type="number" inputmode="decimal" step="1" min="0" data-snt="${i}" value="${t.tutar===''?'':esc(t.tutar)}" aria-label="${i+1}. taksit tutarı" style="text-align:right;max-width:170px"></td></tr>`).join(''):'<tr><td colspan="3" style="color:var(--mut)">Önce sepete ürün ekleyin.</td></tr>';senetOzet()}
 function senetYenile(){if($('tOdeme').value!=='senet')return;if(SN.yuklu){senetOzet();return}pesinatDuzelt();esitBol();senetTablo()}
 function senetCiz(){const on=$('tOdeme').value==='senet';$('tSenet').style.display=on?'block':'none';if(!on)return;
  sayiDoldur();if($('snVade').value==='')$('snVade').value=kural().vade;if(!SN.yuklu&&!SN.taksit.length)$('snSayi').value=String(kural().vars);senetYenile()}
 function senetSifirla(){SN.taksit=[];SN.yuklu=false;SN.pesElle=false;$('snPesinat').value='';$('snVade').value='';$('snSayi').value='';$('snPesOdeme').value='nakit';senetCiz()}
-$('tOdeme').addEventListener('change',senetCiz);
+$('tOdeme').addEventListener('change',senetCiz);$('tCari').addEventListener('change',senetOzet);
 $('snVade').addEventListener('input',()=>{SN.yuklu=false;senetYenile()});
 $('snPesinat').addEventListener('input',()=>{SN.yuklu=false;SN.pesElle=$('snPesinat').value!=='';if($('tOdeme').value==='senet'){esitBol();senetTablo()}});
 $('snPesinat').addEventListener('blur',()=>{if($('tOdeme').value==='senet'&&$('snPesinat').value===''){SN.pesElle=false;pesinatDuzelt();esitBol();senetTablo()}});
@@ -991,7 +994,7 @@ $('ayarSenetForm').onsubmit=async e=>{e.preventDefault();
  if(!(v.senet_vade_orani>=0&&v.senet_vade_orani<=100)||!(v.senet_min_pesinat>=0&&v.senet_min_pesinat<=100))return msg('aySnMsg','Yüzdeler 0 ile 100 arasında olmalı.',false);
  if(!(v.senet_max_taksit>=1&&v.senet_max_taksit<=12))return msg('aySnMsg','En fazla taksit sayısı 1 ile 12 arasında olmalı.',false);
  if(!(v.senet_taksit>=1&&v.senet_taksit<=v.senet_max_taksit))return msg('aySnMsg','Varsayılan taksit sayısı 1 ile en fazla taksit sayısı arasında olmalı.',false);
- mesgul(true);const{error}=await sb.from('ayar').update(v).eq('id',1);mesgul(false);if(error)return msg('aySnMsg',hata(error),false);Object.assign(D.ayar,v);msg('aySnMsg','Taksit kuralları kaydedildi.')};
+ mesgul(true);const{error}=await sb.from('ayar').update(v).eq('id',1);mesgul(false);if(error)return msg('aySnMsg',hata(error),false);Object.assign(D.ayar,v);renderIc();msg('aySnMsg','Taksit kuralları kaydedildi.')};
 $('ayarForm').onsubmit=async e=>{e.preventDefault();
  const v={firma:$('fAd').value.trim(),adres:$('fAdres').value.trim(),tel:$('fTel').value.trim()};
  const{error}=await sb.from('ayar').update(v).eq('id',1);if(error)return msg('fMsg',hata(error),false);Object.assign(D.ayar,v);msg('fMsg','Fiş bilgileri kaydedildi.')};
