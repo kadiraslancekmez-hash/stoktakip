@@ -106,6 +106,12 @@ button:disabled{opacity:.5;cursor:not-allowed}
  #gTbl .c-not{grid-area:5/1;max-width:none!important}
 }
 @media(max-width:600px){main{padding:10px}.card{padding:12px}table{font-size:13px}th,td{padding:6px}}
+.ara-kutu{position:relative}
+.ara-liste{position:absolute;left:0;right:0;top:100%;z-index:20;margin-top:4px;background:var(--card,#fff);border:1px solid var(--line,#d0d7de);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:320px;overflow:auto}
+.ara-liste button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line,#eee);border-radius:0;padding:10px 12px;min-height:44px;color:inherit;font:inherit;cursor:pointer}
+.ara-liste button:hover,.ara-liste button:focus{background:rgba(37,99,235,.08)}
+.ara-liste small{color:var(--mut);font-weight:400}.ara-liste b{white-space:nowrap}
+.ara-bos{padding:10px 12px;color:var(--mut);font-size:14px}
 </style>
 </head>
 <body>
@@ -195,7 +201,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
  <div class="card">
   <div class="filtre" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))">
    <div><label for="snDurum">Durum</label><select id="snDurum"><option value="geciken">Vadesi geçenler</option><option value="yaklasan">Önümüzdeki 30 gün</option><option value="acik" selected>Tüm açık taksitler</option><option value="odenen">Ödenmişler</option><option value="tum">Tümü</option></select></div>
-   <div><label for="snMus">Müşteri</label><select id="snMus"><option value="">Tüm müşteriler</option></select></div>
+   <div class="ara-kutu"><label for="snMusAra">Müşteri</label><input id="snMusAra" type="search" autocomplete="off" placeholder="Taksidi olan müşteriyi ara (ad, soyad, telefon)"><input type="hidden" id="snMus"><div id="snMusList" class="ara-liste" role="listbox" hidden></div></div>
   </div>
   <div id="snOzetBilgi" style="margin-top:12px;font-size:14px;color:var(--mut)"></div>
   <div class="msg" id="snMsg"></div>
@@ -353,6 +359,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
    <div><label for="aySnPes">En az peşinat (%)</label><input id="aySnPes" type="number" inputmode="decimal" step="0.01" min="0" max="100"></div>
    <div><label for="aySnVars">Varsayılan taksit sayısı</label><input id="aySnVars" type="number" inputmode="numeric" step="1" min="1" max="12"></div>
    <div><label for="aySnMax">En fazla taksit sayısı</label><input id="aySnMax" type="number" inputmode="numeric" step="1" min="1" max="12"></div>
+   <div><label for="aySnMin">En az taksitli satış tutarı (₺)</label><input id="aySnMin" type="number" inputmode="decimal" step="1" min="0"></div>
    <div class="row" style="grid-column:1/-1;margin:0"><button class="b">Kaydet</button></div>
   </form>
   <p style="margin:10px 0 0;color:var(--mut);font-size:14px">Vade farkı ürünlerin peşin fiyatına eklenir. Peşinat vadeli toplamın bu yüzdesinden az olamaz. Kalan tutar tam lira olarak bölünür, küsurat son taksite eklenir.</p>
@@ -475,7 +482,7 @@ function renderIc(){
  const sec=$('tCari').value;
  $('tCari').innerHTML='<option value="">Perakende müşteri</option>'+D.cari.map(c=>`<option value="${c.id}">${esc(c.ad+' '+c.soyad)}</option>`).join('');
  $('tCari').value=D.cari.some(c=>String(c.id)===sec)?sec:'';
- {const sm=$('snMus'),v=sm.value;sm.innerHTML='<option value="">Tüm müşteriler</option>'+D.cari.map(c=>`<option value="${c.id}">${esc(c.ad+' '+c.soyad)}</option>`).join('');sm.value=D.cari.some(c=>String(c.id)===v)?v:''}
+ {const v=$('snMus').value;if(v&&!D.cari.some(c=>String(c.id)===v)){$('snMus').value='';$('snMusAra').value=''}}
  cariBilgi();
  sepetCiz('a');sepetCiz('t');
 }
@@ -580,7 +587,7 @@ const yuv=v=>Math.round((+v||0)*100)/100;
 const isoGun=d=>{const z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`};
 function ayEkle(iso,n){const[y,m,g]=(iso||bugun()).split('-').map(Number);const d=new Date(y,m-1+n,1),son=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(g,son));return isoGun(d)}
 const taksitFiyat=(f,o)=>o>0?Math.ceil(yuv(f*(100+o)/100)/10-1e-9)*10:+f;
-const kural=()=>{const a=D.ayar||{};const mx=Math.max(1,+a.senet_max_taksit||4);return{vade:a.senet_vade_orani==null?15:+a.senet_vade_orani,minPes:a.senet_min_pesinat==null?25:+a.senet_min_pesinat,max:mx,vars:Math.min(mx,Math.max(1,+a.senet_taksit||3))}};
+const kural=()=>{const a=D.ayar||{};const mx=Math.max(1,+a.senet_max_taksit||4);return{minTutar:a.senet_min_tutar==null?1000:+a.senet_min_tutar,vade:a.senet_vade_orani==null?15:+a.senet_vade_orani,minPes:a.senet_min_pesinat==null?25:+a.senet_min_pesinat,max:mx,vars:Math.min(mx,Math.max(1,+a.senet_taksit||3))}};
 function senetHesap(){const k=kural(),ara=yuv(sepet.t.reduce((a,r)=>a+r.miktar*r.fiyat,0)),oran=Math.max(0,+$('snVade').value||0),vf=oran>0?yuv(sepet.t.reduce((a,r)=>a+r.miktar*taksitFiyat(r.fiyat,oran),0)-ara):0,genel=yuv(ara+vf),
  minPes=yuv(genel*k.minPes/100),pes=Math.max(0,yuv($('snPesinat').value)),kalan=yuv(genel-pes),top=yuv(SN.taksit.reduce((a,t)=>a+(+t.tutar||0),0));
  return{k,ara,oran,vf,genel,minPes,pes,kalan,top,fark:yuv(kalan-top)}}
@@ -594,14 +601,17 @@ function senetOzet(){if($('tOdeme').value!=='senet')return;const h=senetHesap();
  $('snHesap').innerHTML=`Peşin fiyat <b>${tl(h.ara)}</b>`+(h.oran?` + Vade farkı %${h.oran.toLocaleString('tr-TR')} <b>${tl(h.vf)}</b> <span style="color:var(--mut)">(ürün başına 10 ₺'ye yuvarlandı)</span>`:'')+` = Vadeli toplam <b>${tl(h.genel)}</b><br>`+
   `Peşinat <b>${tl(h.pes)}</b> <span style="color:${h.pes<h.minPes-0.009?'var(--err)':'var(--mut)'}">(en az %${h.k.minPes.toLocaleString('tr-TR')}: ${tl(h.minPes)})</span> · Taksitlerle ödenecek <b>${tl(h.kalan)}</b>`;
  const ok=Math.abs(h.fark)<0.01&&SN.taksit.length&&h.pes>=h.minPes-0.009,el=$('snFark');el.style.color=ok?'var(--ok)':'var(--err)';
+ if(!taksitSecenek()){el.style.color='var(--err)';el.textContent=`Taksitli satış en az ${tl(h.k.minTutar)} tutarındaki satışlarda yapılabilir.`;return}
  if(!$('tCari').value){el.style.color='var(--err)';el.textContent='Perakende müşteriye taksitli satış yapılamaz, müşteri (cari) seçin.';return}
  el.textContent=h.pes<h.minPes-0.009?`Peşinat en az ${tl(h.minPes)} olmalı`:!SN.taksit.length?'Taksit yok':Math.abs(h.fark)<0.01?`Taksit toplamı ${tl(h.top)} · Tutuyor ✓`:`Taksit toplamı ${tl(h.top)} · ${h.fark>0?'Eksik':'Fazla'} ${tl(Math.abs(h.fark))}`}
 function senetTablo(){$('snTaksit').innerHTML=SN.taksit.length?SN.taksit.map((t,i)=>`<tr><td>${i+1} / ${SN.taksit.length}</td><td><input type="date" data-snv="${i}" value="${esc(t.vade)}" aria-label="${i+1}. taksit vade tarihi"></td><td class="n"><input type="number" inputmode="decimal" step="1" min="0" data-snt="${i}" value="${t.tutar===''?'':esc(t.tutar)}" aria-label="${i+1}. taksit tutarı" style="text-align:right;max-width:170px"></td></tr>`).join(''):'<tr><td colspan="3" style="color:var(--mut)">Önce sepete ürün ekleyin.</td></tr>';senetOzet()}
 function senetYenile(){if($('tOdeme').value!=='senet')return;if(SN.yuklu){senetOzet();return}pesinatDuzelt();esitBol();senetTablo()}
+function taksitSecenek(){const k=kural(),ara=sepet.t.reduce((a,r)=>a+r.miktar*r.fiyat,0),o=$('tOdeme').querySelector('option[value="senet"]'),acik=ara>=k.minTutar-0.009;
+ o.disabled=!acik&&$('tOdeme').value!=='senet';o.textContent=acik?'Taksitli (senetli)':`Taksitli (en az ${tl(k.minTutar)})`;return acik}
 function senetCiz(){const on=$('tOdeme').value==='senet';$('tSenet').style.display=on?'block':'none';if(!on)return;
  sayiDoldur();if($('snVade').value==='')$('snVade').value=kural().vade;if(!SN.yuklu&&!SN.taksit.length)$('snSayi').value=String(kural().vars);senetYenile()}
 function senetSifirla(){SN.taksit=[];SN.yuklu=false;SN.pesElle=false;$('snPesinat').value='';$('snVade').value='';$('snSayi').value='';$('snPesOdeme').value='nakit';senetCiz()}
-$('tOdeme').addEventListener('change',senetCiz);$('tCari').addEventListener('change',senetOzet);
+$('tOdeme').addEventListener('change',()=>{senetCiz();taksitSecenek()});$('tCari').addEventListener('change',senetOzet);
 $('snVade').addEventListener('input',()=>{SN.yuklu=false;senetYenile()});
 $('snPesinat').addEventListener('input',()=>{SN.yuklu=false;SN.pesElle=$('snPesinat').value!=='';if($('tOdeme').value==='senet'){esitBol();senetTablo()}});
 $('snPesinat').addEventListener('blur',()=>{if($('tOdeme').value==='senet'&&$('snPesinat').value===''){SN.pesElle=false;pesinatDuzelt();esitBol();senetTablo()}});
@@ -610,6 +620,7 @@ $('snBol').onclick=()=>{SN.yuklu=false;esitBol();senetTablo()};
 $('tTarih').addEventListener('change',()=>{if($('tOdeme').value==='senet'&&!SN.yuklu){SN.taksit=[];esitBol();senetTablo()}});
 $('snTaksit').addEventListener('input',e=>{const d=e.target.dataset;if(d.snv!==undefined)SN.taksit[+d.snv].vade=e.target.value;if(d.snt!==undefined)SN.taksit[+d.snt].tutar=e.target.value===''?'':+e.target.value;senetOzet()});
 function senetJson(){const h=senetHesap();
+ if(h.ara<h.k.minTutar-0.009)return{hata:`Taksitli satış en az ${tl(h.k.minTutar)} tutarındaki satışlarda yapılabilir. Sepet: ${tl(h.ara)}`};
  if(!SN.taksit.length)return{hata:'Taksitli satış için taksit planı oluşturun.'};
  if(SN.taksit.length>h.k.max)return{hata:`En fazla ${h.k.max} taksit yapılabilir.`};
  if(h.pes<h.minPes-0.009)return{hata:`Peşinat en az %${h.k.minPes.toLocaleString('tr-TR')} olmalı: ${tl(h.minPes)} (vadeli toplam ${tl(h.genel)}).`};
@@ -641,8 +652,18 @@ async function senetYukle(){
  let oq=sb.from('taksit_durum').select('kalan,vade').gt('kalan',0);if(mv)oq=oq.eq('cari_id',+mv);
  const{data:ac}=await oq;const L=ac||[],gc=L.filter(t=>gunFark(t.vade)<0),hf=L.filter(t=>{const g=gunFark(t.vade);return g>=0&&g<=7});
  $('snOzetBilgi').innerHTML=L.length?`Açık taksitler: <b style="color:var(--ink)">${L.length}</b> adet · <b style="color:var(--ink)">${tl(L.reduce((a,t)=>a+ +t.kalan,0))}</b>`+(gc.length?` · <b class="neg">Vadesi geçen: ${gc.length} adet · ${tl(gc.reduce((a,t)=>a+ +t.kalan,0))}</b>`:'')+(hf.length?` · 7 gün içinde: ${hf.length} adet · ${tl(hf.reduce((a,t)=>a+ +t.kalan,0))}`:''):'Açık taksit yok.'}
-function senetAc(cariId,durum){goster('senet');$('snMus').value=cariId?String(cariId):'';$('snDurum').value=durum||'acik';SNL.sayfa=0;senetYukle();scrollTo(0,0)}
-$('snDurum').onchange=$('snMus').onchange=()=>{SNL.sayfa=0;senetYukle()};
+function taksitliMusteriler(q){q=kucuk(q||'');return D.cari.filter(c=>(D.ozet[c.id]?.senet||0)>0).filter(c=>!q||kucuk(c.ad+' '+c.soyad).includes(q)||kucuk(c.tel||'').replace(/\s/g,'').includes(q.replace(/\s/g,''))).sort((a,b)=>(D.ozet[b.id].geciken-D.ozet[a.id].geciken)||kucuk(a.ad+a.soyad).localeCompare(kucuk(b.ad+b.soyad),'tr'))}
+function musListeCiz(){const L=taksitliMusteriler($('snMusAra').value),el=$('snMusList');
+ el.innerHTML=(L.length?L.slice(0,30).map(c=>{const o=D.ozet[c.id];return`<button type="button" data-mus="${c.id}"><span>${esc(c.ad+' '+c.soyad)}${c.tel?` <small>${esc(c.tel)}</small>`:''}</span><b>${tl(o.senet)}${o.geciken?` <small class="neg">${o.geciken} gecikmiş</small>`:''}</b></button>`}).join('')+(L.length>30?`<div class="ara-bos">${L.length-30} müşteri daha var, aramayı daraltın.</div>`:''):`<div class="ara-bos">${$('snMusAra').value?'Bu aramayla taksidi olan müşteri yok.':'Açık taksidi olan müşteri yok.'}</div>`);el.hidden=false}
+function musSec(id){const c=D.cari.find(x=>String(x.id)===String(id));$('snMus').value=c?String(c.id):'';$('snMusAra').value=c?c.ad+' '+c.soyad:'';$('snMusList').hidden=true;SNL.sayfa=0;senetYukle()}
+$('snMusAra').addEventListener('focus',musListeCiz);
+$('snMusAra').addEventListener('input',()=>{if(!$('snMusAra').value&&$('snMus').value){$('snMus').value='';SNL.sayfa=0;senetYukle()}musListeCiz()});
+$('snMusAra').addEventListener('keydown',e=>{if(e.key==='Escape')$('snMusList').hidden=true;if(e.key==='Enter'){e.preventDefault();const L=taksitliMusteriler($('snMusAra').value);if(L.length)musSec(L[0].id)}});
+$('snMusList').addEventListener('mousedown',e=>e.preventDefault());
+$('snMusList').addEventListener('click',e=>{const b=e.target.closest('[data-mus]');if(b)musSec(b.dataset.mus)});
+$('snMusAra').addEventListener('blur',()=>setTimeout(()=>{$('snMusList').hidden=true;const c=D.cari.find(x=>String(x.id)===$('snMus').value);$('snMusAra').value=c?c.ad+' '+c.soyad:''},150));
+function senetAc(cariId,durum){goster('senet');$('snMus').value=cariId?String(cariId):'';{const c=D.cari.find(x=>String(x.id)===String(cariId));$('snMusAra').value=c?c.ad+' '+c.soyad:''}$('snDurum').value=durum||'acik';SNL.sayfa=0;senetYukle();scrollTo(0,0)}
+$('snDurum').onchange=()=>{SNL.sayfa=0;senetYukle()};
 $('snOnce').onclick=()=>{if(SNL.sayfa>0){SNL.sayfa--;senetYukle()}};
 $('snSonra').onclick=()=>{if((SNL.sayfa+1)*20<SNL.top){SNL.sayfa++;senetYukle()}};
 async function odemePaneli(id,formAcik){
@@ -684,7 +705,7 @@ async function ozetSenet(){const k=$('ozSenet');
 /* ---- Sepetler (a: alış, t: satış) ---- */
 function sepetCiz(k){const L=sepet[k];
  $(k+'Satir').innerHTML=L.length?L.map((r,i)=>`<tr><td>${kodGoster(r)}</td><td>${esc(r.ad)}${r.stok_id==null?'<br><small style="color:var(--mut)">stok kartı silinmiş · stoğu etkilemez</small>':''}</td><td class="n" style="white-space:nowrap"><button class="g" data-az="${i}" aria-label="Azalt" style="min-height:32px;padding:2px 10px">−</button> <b style="display:inline-block;min-width:28px;text-align:center">${r.miktar}</b> <button class="g" data-ar="${i}" aria-label="Artır" style="min-height:32px;padding:2px 10px"${r.stok_id==null?' disabled':''}>+</button></td><td class="n">${tl(r.fiyat)}</td><td class="n">${tl(r.miktar*r.fiyat)}</td><td class="n"><button class="d" data-i="${i}">Çıkar</button></td></tr>`).join(''):'<tr><td colspan="6" style="color:var(--mut)">Satır eklenmedi.</td></tr>';
- $(k+'Top').textContent='Toplam: '+tl(L.reduce((a,r)=>a+r.miktar*r.fiyat,0));if(k==='t')senetYenile()}
+ $(k+'Top').textContent='Toplam: '+tl(L.reduce((a,r)=>a+r.miktar*r.fiyat,0));if(k==='t'){taksitSecenek();senetYenile()}}
 ['a','t'].forEach(k=>{
  const bk=$(k+'Barkod'),fy=$(k+'Fiyat'),mk=$(k+'Miktar'),m=k+'Msg';
  const bilgi=()=>{const u=urunBul(bk.value),el=$(k+'StokBilgi');if(!u){el.textContent='';return}
@@ -990,13 +1011,13 @@ $('rCsv').onclick=()=>{
 
 /* ---- Ayarlar ve yedek ---- */
 function ayarDoldur(){if(!document.activeElement?.closest('#ayarForm')){$('fAd').value=D.ayar.firma||'';$('fAdres').value=D.ayar.adres||'';$('fTel').value=D.ayar.tel||''}
- if(!document.activeElement?.closest('#ayarSenetForm')){const k=kural();$('aySnVade').value=k.vade;$('aySnPes').value=k.minPes;$('aySnVars').value=k.vars;$('aySnMax').value=k.max}}
+ if(!document.activeElement?.closest('#ayarSenetForm')){const k=kural();$('aySnVade').value=k.vade;$('aySnPes').value=k.minPes;$('aySnVars').value=k.vars;$('aySnMax').value=k.max;$('aySnMin').value=k.minTutar}}
 $('ayarSenetForm').onsubmit=async e=>{e.preventDefault();
- const v={senet_vade_orani:+$('aySnVade').value,senet_min_pesinat:+$('aySnPes').value,senet_taksit:Math.round(+$('aySnVars').value),senet_max_taksit:Math.round(+$('aySnMax').value)};
+ const v={senet_vade_orani:+$('aySnVade').value,senet_min_pesinat:+$('aySnPes').value,senet_taksit:Math.round(+$('aySnVars').value),senet_max_taksit:Math.round(+$('aySnMax').value),senet_min_tutar:Math.max(0,+$('aySnMin').value||0)};
  if(!(v.senet_vade_orani>=0&&v.senet_vade_orani<=100)||!(v.senet_min_pesinat>=0&&v.senet_min_pesinat<=100))return msg('aySnMsg','Yüzdeler 0 ile 100 arasında olmalı.',false);
  if(!(v.senet_max_taksit>=1&&v.senet_max_taksit<=12))return msg('aySnMsg','En fazla taksit sayısı 1 ile 12 arasında olmalı.',false);
  if(!(v.senet_taksit>=1&&v.senet_taksit<=v.senet_max_taksit))return msg('aySnMsg','Varsayılan taksit sayısı 1 ile en fazla taksit sayısı arasında olmalı.',false);
- mesgul(true);const{error}=await sb.from('ayar').update(v).eq('id',1);mesgul(false);if(error)return msg('aySnMsg',hata(error),false);Object.assign(D.ayar,v);renderIc();msg('aySnMsg','Taksit kuralları kaydedildi.')};
+ mesgul(true);const{error}=await sb.from('ayar').update(v).eq('id',1);mesgul(false);if(error)return msg('aySnMsg',hata(error),false);Object.assign(D.ayar,v);renderIc();taksitSecenek();msg('aySnMsg','Taksit kuralları kaydedildi.')};
 $('ayarForm').onsubmit=async e=>{e.preventDefault();
  const v={firma:$('fAd').value.trim(),adres:$('fAdres').value.trim(),tel:$('fTel').value.trim()};
  const{error}=await sb.from('ayar').update(v).eq('id',1);if(error)return msg('fMsg',hata(error),false);Object.assign(D.ayar,v);msg('fMsg','Fiş bilgileri kaydedildi.')};
