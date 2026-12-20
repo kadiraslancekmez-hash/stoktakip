@@ -811,10 +811,12 @@ async function yazdir(s){
  if(!s)return;
  if(s.odeme==='senet'&&!s.taksitler){const{data}=await sb.from('taksit').select('sira,vade,tutar,odenen').eq('satis_id',s.id).order('sira');s={...s,taksitler:(data||[]).sort((a,b)=>a.sira-b.sira)}}
  const a=D.ayar,senet=s.odeme==='senet',vf=Number(s.vade_farki)||0,ara=Number(s.toplam)-vf,pes=Number(s.pesinat)||0;
+ // Taksitli fişte ürünler taksitli fiyatla gösterilir (toplam tutuyorsa)
+ const tf=r=>taksitFiyat(Number(r.fiyat),Number(s.vade_orani)||0),tfTutar=senet&&Math.abs(s.satis_satir.reduce((x,r)=>x+r.miktar*tf(r),0)-Number(s.toplam))<0.01;
+ const birim=r=>tfTutar?tf(r):Number(r.fiyat);
  const toplamlar=senet?`<table class="p-ozet"><tbody>
-   <tr><td>Peşin fiyat</td><td style="text-align:right">${tl(ara)}</td></tr>
-   ${vf?`<tr><td>Vade farkı (%${Number(s.vade_orani).toLocaleString('tr-TR')})</td><td style="text-align:right">+ ${tl(vf)}</td></tr>`:''}
-   <tr><td><b>Vadeli toplam</b></td><td style="text-align:right"><b>${tl(s.toplam)}</b></td></tr>
+   ${tfTutar?'':`<tr><td>Peşin fiyat</td><td style="text-align:right">${tl(ara)}</td></tr>${vf?`<tr><td>Vade farkı</td><td style="text-align:right">+ ${tl(vf)}</td></tr>`:''}`}
+   <tr><td><b>Taksitli fiyat</b></td><td style="text-align:right"><b>${tl(s.toplam)}</b></td></tr>
    <tr><td>Peşinat (${esc(odemeAd(s.pesinat_odeme))})</td><td style="text-align:right">− ${tl(pes)}</td></tr>
    <tr><td><b>Taksitlerle ödenecek</b></td><td style="text-align:right"><b>${tl(Number(s.toplam)-pes)}</b></td></tr></tbody></table>`
   :`<div class="p-tot">Genel toplam: ${tl(s.toplam)}</div>`;
@@ -825,7 +827,7 @@ async function yazdir(s){
  $('print').innerHTML=`<div class="p-head"><div><h3>${esc(a.firma||'Firma adı')}</h3><div>${esc(a.adres)}</div><div>${esc(a.tel)}</div></div><div style="text-align:right"><b>${senet?'TAKSİTLİ SATIŞ FİŞİ':'SATIŞ FİŞİ'}</b><div>No: ${esc(s.id)}</div><div>Tarih: ${trTarih(s.tarih)}</div></div></div>
  <div class="p-box"><b>Müşteri:</b> ${esc(s.cari_ad)}${s.cari_tc||s.cari_tel?'<br>':''}${s.cari_tc?'TC: '+esc(s.cari_tc)+' &nbsp; ':''}${s.cari_tel?'Tel: '+esc(s.cari_tel):''}${s.cari_adres?'<br>'+esc(s.cari_adres):''}<br><b>Ödeme:</b> ${esc(odemeAd(s.odeme))}</div>
  <table style="width:100%;border-collapse:collapse"><thead><tr><th>#</th><th>Barkod / Kod</th><th>Ürün</th><th style="text-align:right">Miktar</th><th style="text-align:right">Birim</th><th style="text-align:right">Tutar</th></tr></thead><tbody>
- ${s.satis_satir.map((r,i)=>`<tr><td>${i+1}</td><td>${kodGoster(r)}</td><td>${esc(r.ad)}</td><td style="text-align:right">${r.miktar}</td><td style="text-align:right">${tl(r.fiyat)}</td><td style="text-align:right">${tl(r.miktar*r.fiyat)}</td></tr>`).join('')}
+ ${s.satis_satir.map((r,i)=>`<tr><td>${i+1}</td><td>${kodGoster(r)}</td><td>${esc(r.ad)}</td><td style="text-align:right">${r.miktar}</td><td style="text-align:right">${tl(birim(r))}</td><td style="text-align:right">${tl(r.miktar*birim(r))}</td></tr>`).join('')}
  </tbody></table>${toplamlar}${plan}${imza}`;
  setTimeout(()=>window.print(),80)}
 
